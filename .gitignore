@@ -19,3 +19,6 @@ AppDir/
 
 # Installer CMake build
 install/build/
+
+# Internal generated runtime settings
+internal/
