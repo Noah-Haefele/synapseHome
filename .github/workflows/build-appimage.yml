@@ -45,16 +45,18 @@ jobs:
           restore-keys: |
             rust-${{ runner.os }}-
 
-      - name: Cache CMake build — sHUiBridge + gRPC
-        uses: actions/cache@v4
+      - name: Restore CMake build — sHUiBridge + gRPC
+        id: cache-cmake-ui
+        uses: actions/cache/restore@v4
         with:
           path: build
           key: cmake-ui-${{ runner.os }}-${{ hashFiles('src/iface/ui/CMakeLists.txt', 'proto/**/*.proto') }}
           restore-keys: |
             cmake-ui-${{ runner.os }}-
 
-      - name: Cache CMake build — synapseHomeInstaller
-        uses: actions/cache@v4
+      - name: Restore CMake build — synapseHomeInstaller
+        id: cache-cmake-installer
+        uses: actions/cache/restore@v4
         with:
           path: install/build
           key: cmake-installer-${{ runner.os }}-${{ hashFiles('install/CMakeLists.txt', 'install/main.cpp', 'install/src/**', 'install/qml/**') }}
@@ -70,8 +72,22 @@ jobs:
           CMAKE_BUILD_TYPE: Release
           CMAKE_GENERATOR: Ninja
 
+      - name: Save CMake build — sHUiBridge + gRPC
+        if: steps.cache-cmake-ui.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build
+          key: ${{ steps.cache-cmake-ui.outputs.cache-primary-key }}
+
       - name: Build synapseHomeInstaller
         run: bash scripts/build/installer.sh
+
+      - name: Save CMake build — synapseHomeInstaller
+        if: steps.cache-cmake-installer.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: install/build
+          key: ${{ steps.cache-cmake-installer.outputs.cache-primary-key }}
 
       - name: Package AppImage
         run: bash packaging/build-appimage.sh
@@ -85,8 +101,8 @@ jobs:
           python3 -c "
           import sys
           data = open('${APPIMAGE}', 'rb').read(12)
-          assert data[:4] == b'\\x7fELF', 'Not an ELF file'
-          assert data[8:11] == b'AI\\x02',  'Missing AppImage magic (AI\\x02 at offset 8)'
+          assert data[:4] == b'\x7fELF', 'Not an ELF file'
+          assert data[8:11] == b'AI\x02',  'Missing AppImage magic (AI\x02 at offset 8)'
           print('AppImage magic: OK')
           "
 
