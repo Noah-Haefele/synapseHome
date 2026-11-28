@@ -9,8 +9,8 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
-    
-    QCoreApplication::setApplicationName(QStringLiteral("synapseHome Installer"));
+
+    QCoreApplication::setApplicationName(QStringLiteral("synapseHomeInstaller"));
     qputenv("RESOURCE_NAME", QByteArrayLiteral("synapseHomeInstaller"));
     QGuiApplication::setDesktopFileName(QStringLiteral("synapse-home-installer"));
 
