@@ -2,6 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+BUILD_SCRIPTS_DIR="$SCRIPT_DIR/../../scripts/build"
 source "$SCRIPT_DIR/../../scripts/logging.sh"
 source "$SCRIPT_DIR/helpers/package_install.sh"
 
@@ -62,7 +63,6 @@ info "Installing curl ..."
 install_packages curl
 success "Curl is installed."
 
-# Installing dependencies and compilers
 log
 bash "$SCRIPT_DIR/install/cpp_install.sh"
 log
@@ -71,16 +71,11 @@ log
 bash "$SCRIPT_DIR/install/rust_install.sh"
 success "Dependencies are installed."
 
-# Compiling the frontend
 log
-bash "$SCRIPT_DIR/compile/ui_build.sh"
+bash "$BUILD_SCRIPTS_DIR/ui-bridge.sh"
 
-# Compiling the backend
 log
-step "Building the daemon ..."
-#cargo build --features "$DEVICE" --bin "$DEVICE" --release
-cargo build --release
-success "Daemon built successfully."
+bash "$BUILD_SCRIPTS_DIR/synapsed.sh"
 
 log
 log

@@ -16,7 +16,6 @@ else
     readonly COLOR_RESET=''
 fi
 
-# Logging
 log() {
     printf '%s\n' "$*"
 }
