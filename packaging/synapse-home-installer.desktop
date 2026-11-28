@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=SynapseHome Installer
 Comment=SynapseHome Installer
-Exec=AppRun
+Exec=synapseHomeInstaller
 Icon=synapse-home-installer
 Type=Application
 Categories=Network;
