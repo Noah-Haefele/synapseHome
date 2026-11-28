@@ -2,9 +2,8 @@ name: Build AppImage
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feat/appimage
+  release:
+    types: [published]
 
 env:
   QT_VERSION: '6.8.2'
