@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=SynapseHomeInstaller
+Comment=Synapse Home Installer
+Exec=AppRun
+Icon=synapse-home-installer
+Type=Application
+Categories=Network;
+StartupWMClass=synapseHomeInstaller
+Terminal=false
