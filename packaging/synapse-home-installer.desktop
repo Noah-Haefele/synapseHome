@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=SynapseHomeInstaller
-Comment=Synapse Home Installer
+Name=SynapseHome Installer
+Comment=SynapseHome Installer
 Exec=AppRun
 Icon=synapse-home-installer
 Type=Application
