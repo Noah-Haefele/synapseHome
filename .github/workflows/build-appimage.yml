@@ -6,6 +6,9 @@ on:
     branches:
       - feat/appimage
 
+env:
+  QT_VERSION: '6.8.2'
+
 # Ubuntu 22.04 provides the glibc baseline; its repositories only provide Qt 6.2.
 jobs:
   build:
@@ -16,15 +19,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Qt 6.5.3
+      - name: Install Qt ${{ env.QT_VERSION }}
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.5.3'
+          version: ${{ env.QT_VERSION }}
           host: 'linux'
           target: 'desktop'
           arch: 'linux_gcc_64'
           cache: true
-          cache-key-prefix: 'qt-6.5.3-linux'
+          cache-key-prefix: 'qt-${{ env.QT_VERSION }}-linux'
 
       - name: Install system dependencies
         run: bash scripts/ci/install-deps.sh
