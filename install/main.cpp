@@ -2,12 +2,16 @@
 #include <QQmlApplicationEngine>
 
 #include "src/gui_installer.hpp"
+#include "src/file_copier.hpp"
 
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
 
     auto guiInstaller = new GuiInstaller(&app);
+    auto fileCopier = new FileCopier();
+    fileCopier->printAppdir();
+    fileCopier->setupInstallerIcon();
 
     // qml singleton
     qmlRegisterSingletonInstance("GuiInstaller", 1, 0, "GuiInstaller", guiInstaller);
