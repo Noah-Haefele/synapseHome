@@ -1,3 +1,5 @@
+#include <QByteArray>
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 
@@ -7,6 +9,10 @@
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    
+    QCoreApplication::setApplicationName(QStringLiteral("synapseHome Installer"));
+    qputenv("RESOURCE_NAME", QByteArrayLiteral("synapseHomeInstaller"));
+    QGuiApplication::setDesktopFileName(QStringLiteral("synapse-home-installer"));
 
     auto guiInstaller = new GuiInstaller(&app);
     auto fileCopier = new FileCopier();
