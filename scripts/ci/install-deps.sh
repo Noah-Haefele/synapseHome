@@ -7,18 +7,16 @@ source "${SCRIPT_DIR}/../logging.sh"
 step "Updating package index"
 sudo apt-get update -y -qq
 
+step "Installing shared C++ build dependencies"
+bash "${SCRIPT_DIR}/../deps/install-cpp-build-deps.sh"
+
 step "Installing build tools and runtime libraries"
 sudo apt-get install -y \
-    build-essential \
-    pkg-config \
     git \
     curl \
     wget \
     patchelf \
-    ninja-build \
     libssl-dev \
-    libclang-dev \
-    libasound2-dev \
     libgl-dev \
     libegl-dev \
     libvulkan-dev \

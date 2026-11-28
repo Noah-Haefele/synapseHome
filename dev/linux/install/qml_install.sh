@@ -3,7 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../../../scripts/logging.sh"
-source "$SCRIPT_DIR/../helpers/package_install.sh"
+source "$SCRIPT_DIR/../../../scripts/deps/package_install.sh"
 
 if [[ -r /etc/os-release ]]; then
     source /etc/os-release
