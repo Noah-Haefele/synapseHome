@@ -41,3 +41,12 @@ step "Upgrading CMake via pip"
 pip3 install --quiet --upgrade cmake
 CMAKE_VERSION="$(cmake --version | head -1)"
 success "CMake ready: ${CMAKE_VERSION}"
+
+step "Installing Meson for bundled WebRTC"
+MESON_VENV="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/synapsed-meson-venv"
+python3 -m venv "${MESON_VENV}"
+"${MESON_VENV}/bin/python" -m pip install --quiet "meson>=0.63,<2"
+if [[ -n "${GITHUB_PATH:-}" ]]; then
+    printf '%s\n' "${MESON_VENV}/bin" >> "${GITHUB_PATH}"
+fi
+export PATH="${MESON_VENV}/bin:${PATH}"
