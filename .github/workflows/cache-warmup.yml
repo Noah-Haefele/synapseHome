@@ -1,0 +1,30 @@
+name: Keep Build Cache Alive
+
+on:
+  schedule:
+    - cron: '0 3 */6 * *'
+  workflow_dispatch:
+
+jobs:
+  keep-cache-alive:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore CMake UI cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build
+          key: cmake-ui-${{ runner.os }}-warmup
+          restore-keys: |
+            cmake-ui-${{ runner.os }}-
+
+      - name: Restore CMake Installer cache
+        uses: actions/cache/restore@v4
+        with:
+          path: install/build
+          key: cmake-installer-${{ runner.os }}-warmup
+          restore-keys: |
+            cmake-installer-${{ runner.os }}-
