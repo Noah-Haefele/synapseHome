@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 #include "file_copier.hpp"
+#include "systemd_service_manager.hpp"
 
 class GuiInstaller : public QObject
 {
@@ -41,7 +42,7 @@ public:
 
     Q_INVOKABLE void nextInstallationPage();
     Q_INVOKABLE void installDevice(DeviceType deviceType);
-    Q_INVOKABLE void service(Service service);
+    Q_INVOKABLE QString service(Service service);
     Q_INVOKABLE void finishGuiInstaller();
     Q_INVOKABLE void launchApplication();
 
@@ -50,12 +51,13 @@ public:
 
 private:
     FileCopier& m_fileCopier;
+    SystemdServiceManager m_systemdServiceManager;
 
     void quitGuiInstaller();
 
     int m_currentInstallationPage = 1;
-    DeviceType m_deviceType;
-    Service m_service;
+    DeviceType m_deviceType = GuiDevice;
+    bool m_deviceConfigured = false;
 
 signals:
     void currentInstallationPageChanged();

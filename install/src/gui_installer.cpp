@@ -16,8 +16,9 @@ void GuiInstaller::nextInstallationPage()
 
 void GuiInstaller::installDevice(GuiInstaller::DeviceType deviceType)
 {
-    if (m_deviceType != deviceType) {
+    if (!m_deviceConfigured || m_deviceType != deviceType) {
         m_deviceType = deviceType;
+        m_deviceConfigured = true;
         emit deviceTypeChanged();
 
         switch (deviceType) {
@@ -31,26 +32,34 @@ void GuiInstaller::installDevice(GuiInstaller::DeviceType deviceType)
     }
 }
 
-void GuiInstaller::service(GuiInstaller::Service service)
+QString GuiInstaller::service(GuiInstaller::Service service)
 {
-    if (m_service != service) {
-        // Validate if the service matches the deviceType
-        if (m_deviceType == DoorDevice && m_service == BackendGui) return;
-
-        m_service = service;
-
+    const auto device = m_deviceType == GuiDevice
+        ? SystemdServiceManager::DeviceType::Gui
+        : SystemdServiceManager::DeviceType::Door;
+    const auto selection = [service] {
         switch (service) {
             case None:
-                std::cout << "No service" << "\n";
-                break;
+                return SystemdServiceManager::ServiceSelection::None;
             case Backend:
-                std::cout << "Backend service" << "\n";
-                break;
+                return SystemdServiceManager::ServiceSelection::Backend;
             case BackendGui:
-                std::cout << "Backend+Gui service" << "\n";
-                break;
+                return SystemdServiceManager::ServiceSelection::BackendAndGui;
         }
+        return SystemdServiceManager::ServiceSelection::None;
+    }();
+
+    if (m_deviceType == DoorDevice && service == BackendGui) {
+        return "The GUI service is only available for GUI installations.";
     }
+
+    const QString error = m_systemdServiceManager.configure(device, selection);
+    if (!error.isEmpty()) {
+        std::cerr << error.toStdString() << '\n';
+        return error;
+    }
+
+    return {};
 }
 
 void GuiInstaller::finishGuiInstaller()
