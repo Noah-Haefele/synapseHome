@@ -26,7 +26,7 @@ sonora = { version = "*", optional = true }
 rppal = { version = "0.20", optional = true }
 
 [features]
-default = ["touch_device"]
+default = []
 touch_device = ["dep:tonic", "dep:prost", "dep:tonic-prost", "dep:sonora"]
 door_device = ["dep:rppal"]
 

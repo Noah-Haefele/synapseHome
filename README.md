@@ -77,7 +77,7 @@ Every station in the network must carry the same `devices.json`. The daemon read
 ### Step 4 — Start the daemon
 
 ```bash
-cargo run --release --bin touch_device
+cargo run --release --bin touch_device --features touch_device
 ```
 
 This compiles and starts `synapsed`. The gRPC server comes up on port `50051` and the station begins listening for MQTT events.
