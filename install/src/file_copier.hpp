@@ -21,6 +21,9 @@ private:
     static bool copyFile(const std::filesystem::path& source, const std::filesystem::path& destination);
     static bool copyDirectory(const std::filesystem::path& source, const std::filesystem::path& destination);
 
+    void setupGuiDeviceIcons();
+    void setupGuiDeviceDesktopEntry();
+    void removeGuiDeviceDesktopEntry();
     void setupDevice(std::string_view deviceName, std::string_view staleDeviceName);
 
     std::filesystem::path m_appdirPath;

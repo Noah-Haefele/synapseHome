@@ -144,6 +144,57 @@ void FileCopier::setupInstallerIcon()
     }
 }
 
+void FileCopier::setupGuiDeviceIcons()
+{
+    if (m_homePath.empty()) {
+        std::cerr << "HOME is not set; skipping GUI device icon setup.\n";
+        return;
+    }
+
+    const fs::path iconBasePath = m_homePath / ".local/share/icons/hicolor";
+    const fs::path payloadIconBase = m_payloadPath / "synapseHome/guiDevice/icons";
+    const std::vector<fs::path> iconPaths = {
+        "48x48/synapse-home.png",
+        "128x128/synapse-home.png",
+        "256x256/synapse-home.png",
+        "512x512/synapse-home.png",
+        "scalable/synapse-home.svg",
+    };
+
+    for (const auto& iconPath : iconPaths) {
+        const fs::path absoluteIconPath =
+            iconBasePath / iconPath.parent_path() / "apps" / iconPath.filename();
+        if (!pathExists(absoluteIconPath)) {
+            copyFile(payloadIconBase / iconPath, absoluteIconPath);
+        }
+    }
+}
+
+void FileCopier::setupGuiDeviceDesktopEntry()
+{
+    if (m_homePath.empty()) {
+        std::cerr << "HOME is not set; skipping GUI desktop entry setup.\n";
+        return;
+    }
+
+    const fs::path desktopPath = m_homePath / ".local/share/applications/synapse-ui.desktop";
+    if (!pathExists(desktopPath)) {
+        const fs::path payloadDesktopPath =
+            m_payloadPath / "synapseHome/guiDevice/synapse-ui.desktop";
+        copyFile(payloadDesktopPath, desktopPath);
+    }
+}
+
+void FileCopier::removeGuiDeviceDesktopEntry()
+{
+    if (m_homePath.empty()) {
+        std::cerr << "HOME is not set; skipping GUI desktop entry removal.\n";
+        return;
+    }
+
+    removePath(m_homePath / ".local/share/applications/synapse-ui.desktop");
+}
+
 void FileCopier::setupDevice(std::string_view deviceName, std::string_view staleDeviceName)
 {
     removePath(m_installPath / staleDeviceName);
@@ -176,9 +227,12 @@ void FileCopier::setupDevice(std::string_view deviceName, std::string_view stale
 void FileCopier::setupGuiDevice()
 {
     setupDevice("guiDevice", "doorDevice");
+    setupGuiDeviceIcons();
+    setupGuiDeviceDesktopEntry();
 }
 
 void FileCopier::setupDoorDevice()
 {
     setupDevice("doorDevice", "guiDevice");
+    removeGuiDeviceDesktopEntry();
 }

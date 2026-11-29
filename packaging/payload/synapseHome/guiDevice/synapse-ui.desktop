@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=SynapseHome
+Comment=SynapseHome UI
+Exec=/opt/synapseHome/guiDevice/launchUi
+Icon=synapse-home
+Type=Application
+Categories=Network;
+StartupWMClass=synapseHome
+Terminal=false
