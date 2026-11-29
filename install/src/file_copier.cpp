@@ -32,6 +32,14 @@ bool FileCopier::pathExists(const std::filesystem::path& path)
     return std::filesystem::exists(path, ec) && !ec;
 }
 
+bool FileCopier::removePath(const std::filesystem::path& path)
+{
+    std::error_code ec;
+    std::filesystem::remove_all(path, ec);
+    
+    return !ec;
+}
+
 bool FileCopier::copyFile(
     const std::filesystem::path& source,
     const std::filesystem::path& destination)
@@ -110,4 +118,20 @@ void FileCopier::setupInstallerIcon()
 
         copyFile(payloadDesktopPath, desktopPath);
     }
+}
+
+void FileCopier::setupGuiDevice()
+{
+    std::filesystem::path mainAppPath = "/opt/";
+    std::filesystem::path payloadMainAppPath =
+        std::filesystem::path(m_appdirPath) /
+        "usr/share/synapseHomeInstaller/payload/mainApp";
+
+    std::filesystem::path targetPath = mainAppPath / "synapseHome";
+    std::filesystem::path optConfigPath = targetPath / "config";
+
+    copyFile(payloadMainAppPath, targetPath);
+    
+    // Remove opt-config since it is in .config/synapseHome/
+    removePath(optConfigPath);
 }

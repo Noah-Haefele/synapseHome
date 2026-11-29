@@ -14,10 +14,11 @@ int main(int argc, char *argv[])
     qputenv("RESOURCE_NAME", QByteArrayLiteral("synapseHomeInstaller"));
     QGuiApplication::setDesktopFileName(QStringLiteral("synapse-home-installer"));
 
-    auto guiInstaller = new GuiInstaller(&app);
     auto fileCopier = new FileCopier();
     fileCopier->printAppdir();
     fileCopier->setupInstallerIcon();
+
+    auto guiInstaller = new GuiInstaller(*fileCopier, &app);
 
     // qml singleton
     qmlRegisterSingletonInstance("GuiInstaller", 1, 0, "GuiInstaller", guiInstaller);
