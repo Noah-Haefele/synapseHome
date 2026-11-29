@@ -47,17 +47,21 @@ bool FileCopier::copyFile(
     std::error_code ec;
 
     if (!std::filesystem::is_regular_file(source, ec) || ec) {
-        std::cerr << "Quelldatei fehlt oder ist ungültig: "
+        std::cerr << "Source file does not exist or is invalid: "
                   << source << '\n';
         return false;
     }
 
-    std::filesystem::create_directories(destination.parent_path(), ec);
+    if (!destination.parent_path().empty()) {
+        std::filesystem::create_directories(
+            destination.parent_path(), ec
+        );
 
-    if (ec) {
-        std::cerr << "Zielordner konnte nicht erstellt werden: "
-                  << ec.message() << '\n';
-        return false;
+        if (ec) {
+            std::cerr << "Failed to create destination directory: "
+                      << ec.message() << '\n';
+            return false;
+        }
     }
 
     std::filesystem::copy_file(
@@ -68,7 +72,44 @@ bool FileCopier::copyFile(
     );
 
     if (ec) {
-        std::cerr << "Kopierfehler: " << ec.message() << '\n';
+        std::cerr << "File copy failed: " << ec.message() << '\n';
+        return false;
+    }
+
+    return true;
+}
+
+bool FileCopier::copyDirectory (
+    const std::filesystem::path& source,
+    const std::filesystem::path& destination)
+{
+    std::error_code ec;
+
+    if (!std::filesystem::is_directory(source, ec) || ec) {
+        std::cerr << "Source directory does not exist or is invalid: "
+                  << source << '\n';
+        return false;
+    }
+
+    std::filesystem::create_directories(destination, ec);
+
+    if (ec) {
+        std::cerr << "Failed to create destination directory: "
+                  << ec.message() << '\n';
+        return false;
+    }
+
+    std::filesystem::copy(
+        source,
+        destination,
+        std::filesystem::copy_options::recursive |
+        std::filesystem::copy_options::overwrite_existing,
+        ec
+    );
+
+    if (ec) {
+        std::cerr << "Directory copy failed: "
+                  << ec.message() << '\n';
         return false;
     }
 
@@ -130,7 +171,7 @@ void FileCopier::setupGuiDevice()
     std::filesystem::path targetPath = mainAppPath / "synapseHome";
     std::filesystem::path optConfigPath = targetPath / "config";
 
-    copyFile(payloadMainAppPath, targetPath);
+    copyDirectory(payloadMainAppPath, targetPath);
     
     // Remove opt-config since it is in .config/synapseHome/
     removePath(optConfigPath);
