@@ -13,15 +13,12 @@
 
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
 
-  <!-- Bubble -->
   <path d="M160 141 H352 Q416 141 416 205 V307 Q416 371 352 371 H196 L150 427 L164 371 H160 Q96 371 96 307 V205 Q96 141 160 141 Z"
         fill="url(#accent)"/>
 
-  <!-- House -->
   <path d="M186 261 L256 201 L326 261 V331 H186 Z"
       fill="none" stroke="#0F172A" stroke-width="16" stroke-linejoin="round"/>
 
-  <!-- Lines to every corner -->
   <g stroke="#0F172A" stroke-width="6" stroke-linecap="butt">
     <line x1="256" y1="281" x2="256" y2="201"/>
     <line x1="256" y1="281" x2="186" y2="261"/>
@@ -30,7 +27,5 @@
     <line x1="256" y1="281" x2="326" y2="331"/>
   </g>
 
-  <!-- Center dot -->
   <circle cx="256" cy="281" r="22" fill="#E2E8F0"/>
 </svg>
-
