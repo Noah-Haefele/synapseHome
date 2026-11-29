@@ -149,7 +149,8 @@ void FileCopier::setupDevice(std::string_view deviceName, std::string_view stale
     removePath(m_installPath / staleDeviceName);
 
     const fs::path payloadDevicePath = m_payloadPath / "synapseHome" / deviceName;
-    copyDirectory(payloadDevicePath, m_installPath);
+    const fs::path targetDevicePath = m_installPath / deviceName;
+    copyDirectory(payloadDevicePath, tergetDevicePath);
 
     // Remove opt-config since it is in .config/synapseHome/
     removePath(m_installPath / "config");
