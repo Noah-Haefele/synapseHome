@@ -69,6 +69,7 @@ mkdir -p \
     "${GUI_DEVICE_STAGE_DIR}/config" \
     "${GUI_DEVICE_STAGE_DIR}/assets/audio/ringtones" \
     "${DOOR_DEVICE_STAGE_DIR}/config" \
+    "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones" \
     "${INSTALLER_APP_DIR}"
 
 info "Copying runtime config and assets"
@@ -78,6 +79,8 @@ cp "${PROJECT_ROOT}/config/mqtt.json"    "${DOOR_DEVICE_STAGE_DIR}/config/"
 cp "${PROJECT_ROOT}/config/devices.json" "${DOOR_DEVICE_STAGE_DIR}/config/"
 cp "${PROJECT_ROOT}/assets/audio/ringtones/"*.mp3 \
     "${GUI_DEVICE_STAGE_DIR}/assets/audio/ringtones/"
+cp "${PROJECT_ROOT}/assets/audio/ringtones/"*.mp3 \
+    "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/launchUi" "${GUI_DEVICE_STAGE_DIR}/"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/launchDaemon" "${GUI_DEVICE_STAGE_DIR}/"
 chmod +x "${GUI_DEVICE_STAGE_DIR}/launchUi" "${GUI_DEVICE_STAGE_DIR}/launchDaemon"
@@ -207,6 +210,17 @@ for launcher in launchUi launchDaemon; do
         exit 1
     fi
 done
+
+if [[ ! -f "${DOOR_DEVICE_STAGE_DIR}/config/mqtt.json" || ! -f "${DOOR_DEVICE_STAGE_DIR}/config/devices.json" ]]; then
+    error "doorDevice is missing its bundled default configuration."
+    exit 1
+fi
+
+if [[ -z "$(find "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones" -maxdepth 1 -type f -name '*.mp3' -print -quit)" ]]; then
+    error "doorDevice is missing its ringtone assets."
+    exit 1
+fi
+
 if [[ ! -x "${DOOR_DEVICE_STAGE_DIR}/launchDaemon" ]]; then
     error "doorDevice launcher is missing or not executable: launchDaemon"
     exit 1
