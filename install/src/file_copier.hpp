@@ -1,26 +1,30 @@
 #pragma once
 
-#include <cstdlib>
 #include <filesystem>
-#include <iostream>
-#include <string>
+#include <string_view>
 
 class FileCopier
 {
 public:
-    explicit FileCopier();
-    
+    FileCopier();
+
     void setupInstallerIcon();
     void setupGuiDevice();
-    void printAppdir();
+    void setupDoorDevice();
+    void printAppdir() const;
 
 private:
-    std::filesystem::path getAppdir();
-    bool pathExists(const std::filesystem::path& path);
-    bool removePath(const std::filesystem::path& path);
-    bool copyFile(const std::filesystem::path& source, const std::filesystem::path& destination);
-    bool copyDirectory(const std::filesystem::path& source, const std::filesystem::path& destination);
+    static std::filesystem::path getAppdir();
+    static std::filesystem::path getHomeDir();
+    static bool pathExists(const std::filesystem::path& path);
+    static bool removePath(const std::filesystem::path& path);
+    static bool copyFile(const std::filesystem::path& source, const std::filesystem::path& destination);
+    static bool copyDirectory(const std::filesystem::path& source, const std::filesystem::path& destination);
+
+    void setupDevice(std::string_view deviceName, std::string_view staleDeviceName);
 
     std::filesystem::path m_appdirPath;
-    const char* m_homePath = std::getenv("HOME");
+    std::filesystem::path m_homePath;
+    std::filesystem::path m_payloadPath;
+    std::filesystem::path m_installPath;
 };
