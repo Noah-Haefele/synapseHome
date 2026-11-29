@@ -154,6 +154,23 @@ void FileCopier::setupDevice(std::string_view deviceName, std::string_view stale
 
     // Remove opt-config since it is in .config/synapseHome/
     removePath(m_installPath / "config");
+
+    // Keep old unit files available so the service manager can disable them.
+    if (deviceName == "guiDevice") {
+        copyFile(
+            payloadDevicePath / "gui-synapsed.service",
+            fs::path{"/etc/systemd/system/gui-synapsed.service"}
+        );
+        copyFile(
+            payloadDevicePath / "synapse-ui.service",
+            fs::path{"/etc/systemd/system/synapse-ui.service"}
+        );
+    } else {
+        copyFile(
+            payloadDevicePath / "door-synapsed.service",
+            fs::path{"/etc/systemd/system/door-synapsed.service"}
+        );
+    }
 }
 
 void FileCopier::setupGuiDevice()

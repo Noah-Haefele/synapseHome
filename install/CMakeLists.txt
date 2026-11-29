@@ -49,6 +49,8 @@ set(SRC_FILES
     src/gui_installer.cpp
     src/file_copier.hpp
     src/file_copier.cpp
+    src/systemd_service_manager.hpp
+    src/systemd_service_manager.cpp
 )
 
 foreach(THEME ${THEME_FILES})

@@ -9,6 +9,7 @@ Rectangle {
     color: Theme.colors.primaryBackground
 
     property string selectedService: ""
+    property string serviceConfigurationError: ""
     property bool guiDevice: GuiInstaller.isGuiDevice
     property bool error: false
 
@@ -24,6 +25,7 @@ Rectangle {
 
     function selectServices(service) {
         root.selectedService = service
+        root.serviceConfigurationError = ""
         root.error = false
         errorAnimation.stop()
         errorRectangle.border.color = "transparent"
@@ -115,6 +117,15 @@ Rectangle {
                 lineHeight: 1.3
             }
 
+            Text {
+                width: parent.width
+                text: root.serviceConfigurationError
+                font.pixelSize: 14
+                color: Theme.colors.error
+                wrapMode: Text.WordWrap
+                visible: root.serviceConfigurationError !== ""
+            }
+
             Row {
                 spacing: 20
 
@@ -197,16 +208,23 @@ Rectangle {
 
         onClicked: {
             if (validatePageSwitch()) {
+                let configurationError = ""
                 switch (root.selectedService) {
                     case "none":
-                        GuiInstaller.service(GuiInstaller.None)
+                        configurationError = GuiInstaller.service(GuiInstaller.None)
                         break
                     case "backend":
-                        GuiInstaller.service(GuiInstaller.Backend)
+                        configurationError = GuiInstaller.service(GuiInstaller.Backend)
                         break
                     case "backendGui":
-                        GuiInstaller.service(GuiInstaller.BackendGui)
+                        configurationError = GuiInstaller.service(GuiInstaller.BackendGui)
                         break
+                }
+                if (configurationError !== "") {
+                    root.serviceConfigurationError = configurationError
+                    root.error = true
+                    errorAnimation.restart()
+                    return
                 }
                 GuiInstaller.nextInstallationPage()
             }

@@ -1,0 +1,13 @@
+[Unit]
+Description=synapseHome door daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/synapseHome/doorDevice/launchDaemon
+WorkingDirectory=/opt/synapseHome/doorDevice
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

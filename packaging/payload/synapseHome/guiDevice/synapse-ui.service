@@ -1,0 +1,13 @@
+[Unit]
+Description=synapseHome UI
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/synapseHome/guiDevice/launchUi
+WorkingDirectory=/opt/synapseHome/guiDevice
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

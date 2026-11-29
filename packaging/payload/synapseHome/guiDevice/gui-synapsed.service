@@ -1,0 +1,13 @@
+[Unit]
+Description=synapseHome GUI daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/synapseHome/guiDevice/launchDaemon
+WorkingDirectory=/opt/synapseHome/guiDevice
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

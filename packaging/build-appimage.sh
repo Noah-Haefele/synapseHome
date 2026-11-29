@@ -72,7 +72,7 @@ mkdir -p \
     "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones" \
     "${INSTALLER_APP_DIR}"
 
-info "Copying runtime config and assets"
+info "Copying runtime config, assets and system-service files"
 cp "${PROJECT_ROOT}/config/mqtt.json"    "${GUI_DEVICE_STAGE_DIR}/config/"
 cp "${PROJECT_ROOT}/config/devices.json" "${GUI_DEVICE_STAGE_DIR}/config/"
 cp "${PROJECT_ROOT}/config/mqtt.json"    "${DOOR_DEVICE_STAGE_DIR}/config/"
@@ -86,6 +86,9 @@ cp "${GUI_DEVICE_PAYLOAD_DIR}/launchDaemon" "${GUI_DEVICE_STAGE_DIR}/"
 chmod +x "${GUI_DEVICE_STAGE_DIR}/launchUi" "${GUI_DEVICE_STAGE_DIR}/launchDaemon"
 cp "${DOOR_DEVICE_PAYLOAD_DIR}/launchDaemon" "${DOOR_DEVICE_STAGE_DIR}/"
 chmod +x "${DOOR_DEVICE_STAGE_DIR}/launchDaemon"
+cp "${GUI_DEVICE_PAYLOAD_DIR}/gui-synapsed.service" "${GUI_DEVICE_STAGE_DIR}/"
+cp "${GUI_DEVICE_PAYLOAD_DIR}/synapse-ui.service" "${GUI_DEVICE_STAGE_DIR}/"
+cp "${DOOR_DEVICE_PAYLOAD_DIR}/door-synapsed.service" "${DOOR_DEVICE_STAGE_DIR}/"
 
 info "Copying installerApp payload"
 cp -r "${PROJECT_ROOT}/packaging/payload/installerApp/." "${INSTALLER_APP_DIR}/"
