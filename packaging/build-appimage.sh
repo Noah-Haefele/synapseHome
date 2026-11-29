@@ -15,9 +15,10 @@ step "Checking build outputs"
 
 INSTALLER_BIN="${PROJECT_ROOT}/install/build/synapseHomeInstaller"
 UIBRIDGE_BIN="${PROJECT_ROOT}/build/sHUiBridge"
-SYNAPSED_BIN="${PROJECT_ROOT}/target/release/synapsed"
+TOUCH_DEVICE_BIN="${PROJECT_ROOT}/target/release/touch_device"
+DOOR_DEVICE_BIN="${PROJECT_ROOT}/target/release/door_device"
 
-for f in "${INSTALLER_BIN}" "${UIBRIDGE_BIN}" "${SYNAPSED_BIN}"; do
+for f in "${INSTALLER_BIN}" "${UIBRIDGE_BIN}" "${TOUCH_DEVICE_BIN}" "${DOOR_DEVICE_BIN}"; do
     if [[ ! -f "${f}" ]]; then
         error "Missing required binary: ${f}"
         exit 1
@@ -52,24 +53,39 @@ rm -rf "${APPDIR}"
 
 PAYLOAD_ROOT="${APPDIR}/usr/share/synapseHomeInstaller/payload"
 INSTALLER_APP_DIR="${PAYLOAD_ROOT}/installerApp"
-MAIN_APP_STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/synapseHome-mainapp.XXXXXX")"
-MAIN_APP_STAGE_APPDIR="${MAIN_APP_STAGE_ROOT}/AppDir"
-MAIN_APP_DIR="${MAIN_APP_STAGE_ROOT}/payload/mainApp"
-trap 'rm -rf -- "${MAIN_APP_STAGE_ROOT}"' EXIT
+DEVICE_PAYLOAD_ROOT="${PAYLOAD_ROOT}/synapseHome"
+LOCAL_DEVICE_PAYLOAD_ROOT="${PROJECT_ROOT}/packaging/payload/synapseHome"
+GUI_DEVICE_PAYLOAD_DIR="${LOCAL_DEVICE_PAYLOAD_ROOT}/guiDevice"
+DOOR_DEVICE_PAYLOAD_DIR="${LOCAL_DEVICE_PAYLOAD_ROOT}/doorDevice"
+GUI_DEVICE_STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/synapseHome-gui-device.XXXXXX")"
+GUI_DEVICE_STAGE_APPDIR="${GUI_DEVICE_STAGE_ROOT}/AppDir"
+GUI_DEVICE_STAGE_DIR="${GUI_DEVICE_STAGE_ROOT}/payload/guiDevice"
+DOOR_DEVICE_STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/synapseHome-door-device.XXXXXX")"
+DOOR_DEVICE_STAGE_APPDIR="${DOOR_DEVICE_STAGE_ROOT}/AppDir"
+DOOR_DEVICE_STAGE_DIR="${DOOR_DEVICE_STAGE_ROOT}/payload/doorDevice"
+trap 'rm -rf -- "${GUI_DEVICE_STAGE_ROOT}" "${DOOR_DEVICE_STAGE_ROOT}"' EXIT
 
 mkdir -p \
-    "${MAIN_APP_DIR}/config" \
-    "${MAIN_APP_DIR}/assets/audio/ringtones" \
+    "${GUI_DEVICE_STAGE_DIR}/config" \
+    "${GUI_DEVICE_STAGE_DIR}/assets/audio/ringtones" \
+    "${DOOR_DEVICE_STAGE_DIR}/config" \
+    "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones" \
     "${INSTALLER_APP_DIR}"
 
 info "Copying runtime config and assets"
-cp "${PROJECT_ROOT}/config/mqtt.json"    "${MAIN_APP_DIR}/config/"
-cp "${PROJECT_ROOT}/config/devices.json" "${MAIN_APP_DIR}/config/"
+cp "${PROJECT_ROOT}/config/mqtt.json"    "${GUI_DEVICE_STAGE_DIR}/config/"
+cp "${PROJECT_ROOT}/config/devices.json" "${GUI_DEVICE_STAGE_DIR}/config/"
+cp "${PROJECT_ROOT}/config/mqtt.json"    "${DOOR_DEVICE_STAGE_DIR}/config/"
+cp "${PROJECT_ROOT}/config/devices.json" "${DOOR_DEVICE_STAGE_DIR}/config/"
 cp "${PROJECT_ROOT}/assets/audio/ringtones/"*.mp3 \
-    "${MAIN_APP_DIR}/assets/audio/ringtones/"
-cp "${PROJECT_ROOT}/packaging/payload/mainApp/launchUi" "${MAIN_APP_DIR}/"
-cp "${PROJECT_ROOT}/packaging/payload/mainApp/launchDaemon" "${MAIN_APP_DIR}/"
-chmod +x "${MAIN_APP_DIR}/launchUi" "${MAIN_APP_DIR}/launchDaemon"
+    "${GUI_DEVICE_STAGE_DIR}/assets/audio/ringtones/"
+cp "${PROJECT_ROOT}/assets/audio/ringtones/"*.mp3 \
+    "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones"
+cp "${GUI_DEVICE_PAYLOAD_DIR}/launchUi" "${GUI_DEVICE_STAGE_DIR}/"
+cp "${GUI_DEVICE_PAYLOAD_DIR}/launchDaemon" "${GUI_DEVICE_STAGE_DIR}/"
+chmod +x "${GUI_DEVICE_STAGE_DIR}/launchUi" "${GUI_DEVICE_STAGE_DIR}/launchDaemon"
+cp "${DOOR_DEVICE_PAYLOAD_DIR}/launchDaemon" "${DOOR_DEVICE_STAGE_DIR}/"
+chmod +x "${DOOR_DEVICE_STAGE_DIR}/launchDaemon"
 
 info "Copying installerApp payload"
 cp -r "${PROJECT_ROOT}/packaging/payload/installerApp/." "${INSTALLER_APP_DIR}/"
@@ -89,71 +105,72 @@ fi
 
 info "Using qmake: ${QMAKE} ($(${QMAKE} --version 2>&1 | head -1))"
 
-step "Bundling mainApp runtime"
+step "Bundling guiDevice runtime"
 
-MAIN_APP_QML_SOURCES_PATHS="${PROJECT_ROOT}/src/iface/ui/qml:${PROJECT_ROOT}/assets/themes"
+GUI_DEVICE_QML_SOURCES_PATHS="${PROJECT_ROOT}/src/iface/ui/qml:${PROJECT_ROOT}/assets/themes"
 
 APPIMAGE_EXTRACT_AND_RUN=1 \
 QMAKE="${QMAKE}" \
-QML_SOURCES_PATHS="${MAIN_APP_QML_SOURCES_PATHS}" \
+QML_SOURCES_PATHS="${GUI_DEVICE_QML_SOURCES_PATHS}" \
 "${LINUXDEPLOY}" \
-    --appdir "${MAIN_APP_STAGE_APPDIR}" \
+    --appdir "${GUI_DEVICE_STAGE_APPDIR}" \
     --executable "${UIBRIDGE_BIN}" \
-    --executable "${SYNAPSED_BIN}" \
+    --executable "${TOUCH_DEVICE_BIN}" \
     --plugin qt
 
-MAIN_APP_RUNTIME="${MAIN_APP_STAGE_APPDIR}/usr"
-for executable in sHUiBridge synapsed; do
-    if [[ ! -x "${MAIN_APP_RUNTIME}/bin/${executable}" ]]; then
-        error "linuxdeploy did not place ${executable} in the mainApp runtime."
+GUI_DEVICE_RUNTIME="${GUI_DEVICE_STAGE_APPDIR}/usr"
+for executable in sHUiBridge touch_device; do
+    if [[ ! -x "${GUI_DEVICE_RUNTIME}/bin/${executable}" ]]; then
+        error "linuxdeploy did not place ${executable} in the guiDevice runtime."
         exit 1
     fi
 done
 
-if [[ -z "$(find "${MAIN_APP_RUNTIME}/lib" -name 'libQt6Core.so*' -print -quit 2>/dev/null)" ]]; then
-    error "Qt runtime libraries were not bundled for mainApp."
+if [[ -z "$(find "${GUI_DEVICE_RUNTIME}/lib" -name 'libQt6Core.so*' -print -quit 2>/dev/null)" ]]; then
+    error "Qt runtime libraries were not bundled for guiDevice."
     exit 1
 fi
 
 QT_PLUGIN_DIR=""
-for candidate in "${MAIN_APP_RUNTIME}/plugins" "${MAIN_APP_RUNTIME}/lib/qt6/plugins"; do
+for candidate in "${GUI_DEVICE_RUNTIME}/plugins" "${GUI_DEVICE_RUNTIME}/lib/qt6/plugins"; do
     if [[ -d "${candidate}/platforms" ]]; then
         QT_PLUGIN_DIR="${candidate}"
         break
     fi
 done
 if [[ -z "${QT_PLUGIN_DIR}" ]]; then
-    error "Qt platform plugins were not bundled for mainApp."
+    error "Qt platform plugins were not bundled for guiDevice."
     exit 1
 fi
 
 QML_IMPORT_DIR=""
-for candidate in "${MAIN_APP_RUNTIME}/qml" "${MAIN_APP_RUNTIME}/lib/qt6/qml"; do
+for candidate in "${GUI_DEVICE_RUNTIME}/qml" "${GUI_DEVICE_RUNTIME}/lib/qt6/qml"; do
     if [[ -d "${candidate}" ]]; then
         QML_IMPORT_DIR="${candidate}"
         break
     fi
 done
 if [[ -z "${QML_IMPORT_DIR}" ]]; then
-    error "Qt QML imports were not bundled for mainApp."
+    error "Qt QML imports were not bundled for guiDevice."
     exit 1
 fi
 
 for module in QtQuick QtQuick/Controls QtQuick/Layouts QtQuick/Shapes QtQuick/VectorImage; do
     if [[ ! -d "${QML_IMPORT_DIR}/${module}" ]]; then
-        error "Required Qt QML module was not bundled: ${module}"
+        error "Required Qt QML module was not bundled for guiDevice: ${module}"
         exit 1
     fi
 done
 
-mkdir -p "${MAIN_APP_DIR}/usr"
-cp -a "${MAIN_APP_RUNTIME}/." "${MAIN_APP_DIR}/usr/"
+mkdir -p "${GUI_DEVICE_STAGE_DIR}/usr"
+cp -a "${GUI_DEVICE_RUNTIME}/." "${GUI_DEVICE_STAGE_DIR}/usr/"
 
-check_main_app_dependencies() {
+check_dependencies() {
     local file="$1"
+    local library_path="$2"
     local dependencies
 
-    if ! dependencies="$(LD_LIBRARY_PATH="${MAIN_APP_DIR}/usr/lib" ldd "${file}")"; then
+    if ! dependencies="$(LD_LIBRARY_PATH="${library_path}" ldd "${file}")"; then
         error "Could not inspect shared-library dependencies for ${file}."
         exit 1
     fi
@@ -163,38 +180,93 @@ check_main_app_dependencies() {
     fi
 }
 
-for executable in sHUiBridge synapsed; do
-    check_main_app_dependencies "${MAIN_APP_DIR}/usr/bin/${executable}"
+for executable in sHUiBridge touch_device; do
+    check_dependencies "${GUI_DEVICE_STAGE_DIR}/usr/bin/${executable}" "${GUI_DEVICE_STAGE_DIR}/usr/lib"
 done
 
 while IFS= read -r -d '' shared_object; do
-    check_main_app_dependencies "${shared_object}"
+    check_dependencies "${shared_object}" "${GUI_DEVICE_STAGE_DIR}/usr/lib"
 done < <(
-    find "${MAIN_APP_DIR}/usr/lib" \
-        "${MAIN_APP_DIR}/usr/plugins" \
-        "${MAIN_APP_DIR}/usr/qml" \
+    find "${GUI_DEVICE_STAGE_DIR}/usr/lib" \
+        "${GUI_DEVICE_STAGE_DIR}/usr/plugins" \
+        "${GUI_DEVICE_STAGE_DIR}/usr/qml" \
         -type f \( -name '*.so' -o -name '*.so.*' \) \
         -print0
 )
 
-if [[ ! -f "${MAIN_APP_DIR}/config/mqtt.json" || ! -f "${MAIN_APP_DIR}/config/devices.json" ]]; then
-    error "mainApp is missing its bundled default configuration."
+if [[ ! -f "${GUI_DEVICE_STAGE_DIR}/config/mqtt.json" || ! -f "${GUI_DEVICE_STAGE_DIR}/config/devices.json" ]]; then
+    error "guiDevice is missing its bundled default configuration."
     exit 1
 fi
 
-if [[ -z "$(find "${MAIN_APP_DIR}/assets/audio/ringtones" -maxdepth 1 -type f -name '*.mp3' -print -quit)" ]]; then
-    error "mainApp is missing its ringtone assets."
+if [[ -z "$(find "${GUI_DEVICE_STAGE_DIR}/assets/audio/ringtones" -maxdepth 1 -type f -name '*.mp3' -print -quit)" ]]; then
+    error "guiDevice is missing its ringtone assets."
     exit 1
 fi
 
 for launcher in launchUi launchDaemon; do
-    if [[ ! -x "${MAIN_APP_DIR}/${launcher}" ]]; then
-        error "mainApp launcher is missing or not executable: ${launcher}"
+    if [[ ! -x "${GUI_DEVICE_STAGE_DIR}/${launcher}" ]]; then
+        error "guiDevice launcher is missing or not executable: ${launcher}"
         exit 1
     fi
 done
 
-success "mainApp binaries, Qt libraries, QML modules, and plugins bundled"
+if [[ ! -f "${DOOR_DEVICE_STAGE_DIR}/config/mqtt.json" || ! -f "${DOOR_DEVICE_STAGE_DIR}/config/devices.json" ]]; then
+    error "doorDevice is missing its bundled default configuration."
+    exit 1
+fi
+
+if [[ -z "$(find "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones" -maxdepth 1 -type f -name '*.mp3' -print -quit)" ]]; then
+    error "doorDevice is missing its ringtone assets."
+    exit 1
+fi
+
+if [[ ! -x "${DOOR_DEVICE_STAGE_DIR}/launchDaemon" ]]; then
+    error "doorDevice launcher is missing or not executable: launchDaemon"
+    exit 1
+fi
+
+success "guiDevice binaries, Qt libraries, QML modules, and plugins bundled"
+
+step "Bundling doorDevice runtime"
+
+APPIMAGE_EXTRACT_AND_RUN=1 \
+"${LINUXDEPLOY}" \
+    --appdir "${DOOR_DEVICE_STAGE_APPDIR}" \
+    --executable "${DOOR_DEVICE_BIN}"
+
+DOOR_DEVICE_RUNTIME="${DOOR_DEVICE_STAGE_APPDIR}/usr"
+if [[ ! -x "${DOOR_DEVICE_RUNTIME}/bin/door_device" ]]; then
+    error "linuxdeploy did not place door_device in the doorDevice runtime."
+    exit 1
+fi
+
+mkdir -p "${DOOR_DEVICE_STAGE_DIR}/usr"
+cp -a "${DOOR_DEVICE_RUNTIME}/." "${DOOR_DEVICE_STAGE_DIR}/usr/"
+check_dependencies "${DOOR_DEVICE_STAGE_DIR}/usr/bin/door_device" "${DOOR_DEVICE_STAGE_DIR}/usr/lib"
+while IFS= read -r -d '' shared_object; do
+    check_dependencies "${shared_object}" "${DOOR_DEVICE_STAGE_DIR}/usr/lib"
+done < <(
+    find "${DOOR_DEVICE_STAGE_DIR}/usr/lib" \
+        -type f \( -name '*.so' -o -name '*.so.*' \) \
+        -print0
+)
+
+success "doorDevice daemon runtime bundled without the C++ UI"
+
+step "Staging device payloads in the repository"
+
+rm -rf -- \
+    "${GUI_DEVICE_PAYLOAD_DIR}/assets" \
+    "${GUI_DEVICE_PAYLOAD_DIR}/config" \
+    "${GUI_DEVICE_PAYLOAD_DIR}/usr" \
+    "${DOOR_DEVICE_PAYLOAD_DIR}/config" \
+    "${DOOR_DEVICE_PAYLOAD_DIR}/usr"
+mkdir -p "${GUI_DEVICE_PAYLOAD_DIR}" "${DOOR_DEVICE_PAYLOAD_DIR}"
+cp -a "${GUI_DEVICE_STAGE_DIR}/." "${GUI_DEVICE_PAYLOAD_DIR}/"
+cp -a "${DOOR_DEVICE_STAGE_DIR}/." "${DOOR_DEVICE_PAYLOAD_DIR}/"
+
+success "Device payloads staged under packaging/payload/synapseHome"
 
 step "Running linuxdeploy"
 
@@ -210,9 +282,10 @@ QML_SOURCES_PATHS="${INSTALLER_QML_SOURCES_PATHS}" \
     --desktop-file "${PROJECT_ROOT}/packaging/synapse-home-installer.desktop" \
     --icon-file "${PROJECT_ROOT}/packaging/synapse-home-installer.png"
 
-info "Adding the isolated mainApp bundle to the installer payload"
-mkdir -p "${PAYLOAD_ROOT}"
-cp -a "${MAIN_APP_DIR}" "${PAYLOAD_ROOT}/"
+info "Adding the isolated guiDevice bundle to the synapseHome payload"
+mkdir -p "${DEVICE_PAYLOAD_ROOT}"
+cp -a "${GUI_DEVICE_PAYLOAD_DIR}" "${DEVICE_PAYLOAD_ROOT}/"
+cp -a "${DOOR_DEVICE_PAYLOAD_DIR}" "${DEVICE_PAYLOAD_ROOT}/"
 
 step "Creating installer AppImage"
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 APP_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-HOME_DIR="${HOME:?HOME must be set to launch synapsed}"
+HOME_DIR="${HOME:?HOME must be set to launch the SynapseHome touch_device daemon}"
 CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME_DIR}/.config}/synapseHome"
 STATE_DIR="${XDG_STATE_HOME:-${HOME_DIR}/.local/state}/synapseHome"
 
@@ -24,4 +24,4 @@ export SYNAPSE_STATE_DIR="${STATE_DIR}"
 export LD_LIBRARY_PATH="${APP_ROOT}/usr/lib"
 
 cd "${APP_ROOT}"
-exec "${APP_ROOT}/usr/bin/synapsed" "$@"
+exec "${APP_ROOT}/usr/bin/touch_device" "$@"

@@ -75,7 +75,7 @@ log
 bash "$BUILD_SCRIPTS_DIR/ui-bridge.sh"
 
 log
-bash "$BUILD_SCRIPTS_DIR/synapsed.sh"
+bash "$BUILD_SCRIPTS_DIR/synapsed.sh" "$DEVICE"
 
 log
 log
