@@ -16,6 +16,11 @@ target/
 # AppImage build artifacts
 AppDir/
 *.AppImage
+/packaging/payload/synapseHome/guiDevice/assets/
+/packaging/payload/synapseHome/guiDevice/config/
+/packaging/payload/synapseHome/guiDevice/usr/
+/packaging/payload/synapseHome/doorDevice/config/
+/packaging/payload/synapseHome/doorDevice/usr/
 
 # Installer CMake build
 install/build/

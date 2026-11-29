@@ -166,7 +166,7 @@ void FileCopier::setupGuiDevice()
     std::filesystem::path mainAppPath = "/opt/";
     std::filesystem::path payloadMainAppPath =
         std::filesystem::path(m_appdirPath) /
-        "usr/share/synapseHomeInstaller/payload/mainApp";
+        "usr/share/synapseHomeInstaller/payload/synapseHome/guiDevice";
 
     std::filesystem::path targetPath = mainAppPath / "synapseHome";
     std::filesystem::path optConfigPath = targetPath / "config";

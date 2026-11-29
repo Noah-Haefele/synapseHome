@@ -80,7 +80,7 @@ Every station in the network must carry the same `devices.json`. The daemon read
 cargo run --release --bin touch_device --features touch_device
 ```
 
-This compiles and starts `synapsed`. The gRPC server comes up on port `50051` and the station begins listening for MQTT events.
+This compiles and starts `touch_device`. The gRPC server comes up on port `50051` and the station begins listening for MQTT events.
 
 ### Step 5 — Launch the UI
 
@@ -92,9 +92,11 @@ The UI connects to the local daemon via gRPC. The station is ready.
 
 ### Packaging the Linux application
 
-The installer AppImage contains a complete `payload/mainApp` directory with the UI, daemon, Qt runtime libraries, QML modules, plugins, configuration defaults, and ringtone assets. Copy that entire directory to `/opt/synapseHome`; use `launchUi` to start the UI and `launchDaemon` to start the daemon. The UI expects the daemon to be running separately.
+The installer AppImage contains `payload/synapseHome/guiDevice` and `payload/synapseHome/doorDevice`. `guiDevice` contains the UI, `touch_device` daemon, Qt runtime libraries, QML modules, plugins, configuration defaults, and ringtone assets. `doorDevice` contains the `door_device` daemon, its runtime libraries, and its own `launchDaemon`, without the C++ UI. Place the contents of the device directory you want to install at `/opt/synapseHome`; in `guiDevice`, use `launchUi` and `launchDaemon`, and in `doorDevice`, use its `launchDaemon`. The GUI expects its daemon to be running separately.
 
-`launchDaemon` copies the bundled MQTT and device configuration defaults into the user's XDG config directory on first run. Mutable daemon settings are stored in the user's XDG state directory, so the installed application tree can remain root-owned. The current AppImage and payload target x86_64. The target still needs compatible Linux system libraries and graphics/audio drivers; in particular, install the distribution's ALSA runtime package. Build on the oldest supported Linux distribution because glibc and graphics drivers are supplied by the target system. Do not copy only the executable files.
+Running `bash packaging/build-appimage.sh` stages these generated device bundles in the repository at `packaging/payload/synapseHome/` as well as in the AppImage. The generated binaries and runtime files are ignored by Git; only the launchers are source files.
+
+Both launchers copy the bundled MQTT and device configuration defaults into the user's XDG config directory on first run, then set the daemon's XDG state directory. The current AppImage and payload target x86_64. The target still needs compatible Linux system libraries and graphics/audio drivers; in particular, install the distribution's ALSA runtime package. Build on the oldest supported Linux distribution because glibc and graphics drivers are supplied by the target system. The door daemon reads an optional `internal/door_device.json` relative to its application directory.
 
 ---
 
