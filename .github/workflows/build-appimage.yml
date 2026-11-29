@@ -84,8 +84,11 @@ jobs:
           restore-keys: |
             appimage-tools-${{ runner.os }}-
 
-      - name: Build synapsed (Rust daemon)
-        run: bash scripts/build/synapsed.sh
+      - name: Build touch_device (Rust daemon)
+        run: bash scripts/build/synapsed.sh touch_device
+
+      - name: Build door_device (Rust daemon)
+        run: bash scripts/build/synapsed.sh door_device
 
       - name: Build sHUiBridge (Qt6 UI bridge)
         run: bash scripts/build/ui-bridge.sh --verbose --strip-rpath
