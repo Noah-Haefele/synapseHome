@@ -89,6 +89,7 @@ chmod +x "${DOOR_DEVICE_STAGE_DIR}/launchDaemon"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/gui-synapsed.service" "${GUI_DEVICE_STAGE_DIR}/"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/synapse-ui.service" "${GUI_DEVICE_STAGE_DIR}/"
 cp "${DOOR_DEVICE_PAYLOAD_DIR}/door-synapsed.service" "${DOOR_DEVICE_STAGE_DIR}/"
+cp -a "${GUI_DEVICE_PAYLOAD_DIR}/icons" "${GUI_DEVICE_STAGE_DIR}/"
 
 info "Copying installerApp payload"
 cp -r "${PROJECT_ROOT}/packaging/payload/installerApp/." "${INSTALLER_APP_DIR}/"
