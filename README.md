@@ -90,6 +90,12 @@ This compiles and starts `synapsed`. The gRPC server comes up on port `50051` an
 
 The UI connects to the local daemon via gRPC. The station is ready.
 
+### Packaging the Linux application
+
+The installer AppImage contains a complete `payload/mainApp` directory with the UI, daemon, Qt runtime libraries, QML modules, plugins, configuration defaults, and ringtone assets. Copy that entire directory to `/opt/synapseHome`; use `launchUi` to start the UI and `launchDaemon` to start the daemon. The UI expects the daemon to be running separately.
+
+`launchDaemon` copies the bundled MQTT and device configuration defaults into the user's XDG config directory on first run. Mutable daemon settings are stored in the user's XDG state directory, so the installed application tree can remain root-owned. The current AppImage and payload target x86_64. The target still needs compatible Linux system libraries and graphics/audio drivers; in particular, install the distribution's ALSA runtime package. Build on the oldest supported Linux distribution because glibc and graphics drivers are supplied by the target system. Do not copy only the executable files.
+
 ---
 
 ## How it works

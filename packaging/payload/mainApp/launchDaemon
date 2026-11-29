@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+HOME_DIR="${HOME:?HOME must be set to launch synapsed}"
+CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME_DIR}/.config}/synapseHome"
+STATE_DIR="${XDG_STATE_HOME:-${HOME_DIR}/.local/state}/synapseHome"
+
+mkdir -p "${CONFIG_DIR}" "${STATE_DIR}"
+
+for config in mqtt.json devices.json; do
+    if [[ ! -f "${CONFIG_DIR}/${config}" ]]; then
+        if [[ ! -f "${APP_ROOT}/config/${config}" ]]; then
+            echo "Missing bundled default config: ${APP_ROOT}/config/${config}" >&2
+            exit 1
+        fi
+        cp "${APP_ROOT}/config/${config}" "${CONFIG_DIR}/${config}"
+    fi
+done
+
+export SYNAPSE_HOME="${APP_ROOT}"
+export SYNAPSE_CONFIG_DIR="${CONFIG_DIR}"
+export SYNAPSE_STATE_DIR="${STATE_DIR}"
+export LD_LIBRARY_PATH="${APP_ROOT}/usr/lib"
+
+cd "${APP_ROOT}"
+exec "${APP_ROOT}/usr/bin/synapsed" "$@"
