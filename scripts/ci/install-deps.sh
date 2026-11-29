@@ -15,6 +15,7 @@ sudo apt-get install -y \
     git \
     curl \
     wget \
+    ccache \
     patchelf \
     libssl-dev \
     libgl-dev \

@@ -41,9 +41,21 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'build.rs', 'src/**/*.rs') }}
           restore-keys: |
             rust-${{ runner.os }}-
+
+      - name: Restore C++ compiler cache
+        id: cache-ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Configure C++ compiler cache
+        run: ccache --max-size=1G
 
       - name: Restore CMake build — sHUiBridge + gRPC
         id: cache-cmake-ui
@@ -62,6 +74,15 @@ jobs:
           key: cmake-installer-${{ runner.os }}-${{ hashFiles('install/CMakeLists.txt', 'install/main.cpp', 'install/src/**', 'install/qml/**') }}
           restore-keys: |
             cmake-installer-${{ runner.os }}-
+
+      - name: Restore AppImage packaging tools
+        id: cache-appimage-tools
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-tools
+          key: appimage-tools-${{ runner.os }}-linuxdeploy-continuous-v1
+          restore-keys: |
+            appimage-tools-${{ runner.os }}-
 
       - name: Build synapsed (Rust daemon)
         run: bash scripts/build/synapsed.sh
@@ -89,8 +110,25 @@ jobs:
           path: install/build
           key: ${{ steps.cache-cmake-installer.outputs.cache-primary-key }}
 
+      - name: Show C++ compiler cache statistics
+        run: ccache --show-stats
+
+      - name: Save C++ compiler cache
+        if: steps.cache-ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.cache-ccache.outputs.cache-primary-key }}
+
       - name: Package AppImage
         run: bash packaging/build-appimage.sh
+
+      - name: Save AppImage packaging tools
+        if: steps.cache-appimage-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-tools
+          key: ${{ steps.cache-appimage-tools.outputs.cache-primary-key }}
 
       - name: Verify AppImage
         run: |

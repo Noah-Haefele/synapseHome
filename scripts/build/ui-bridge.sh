@@ -43,6 +43,9 @@ fi
 if [[ -n "${CMAKE_BUILD_TYPE:-}" ]]; then
     CMAKE_ARGS+=("-DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}")
 fi
+if command -v ccache &>/dev/null; then
+    CMAKE_ARGS+=("-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
+fi
 
 if [[ "${VERBOSE}" == true ]]; then
     cmake -S "${SOURCE_DIR}" -B "${BUILD_DIR}" "${CMAKE_ARGS[@]}" 2>&1 | tee "${CONFIG_LOG}"

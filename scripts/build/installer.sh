@@ -11,12 +11,19 @@ if [[ -z "${QT_ROOT_DIR:-}" ]]; then
 fi
 
 step "Configuring synapseHomeInstaller"
+CMAKE_ARGS=(
+    -G Ninja
+    -DCMAKE_BUILD_TYPE=Release
+    "-DCMAKE_PREFIX_PATH=${QT_ROOT_DIR}"
+)
+if command -v ccache &>/dev/null; then
+    CMAKE_ARGS+=("-DCMAKE_CXX_COMPILER_LAUNCHER=ccache")
+fi
+
 cmake \
     -S "${PROJECT_ROOT}/install" \
     -B "${PROJECT_ROOT}/install/build" \
-    -G Ninja \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_PREFIX_PATH="${QT_ROOT_DIR}"
+    "${CMAKE_ARGS[@]}"
 
 step "Building synapseHomeInstaller"
 cmake --build "${PROJECT_ROOT}/install/build" --parallel "$(nproc)"
