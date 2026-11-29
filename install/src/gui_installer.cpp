@@ -1,9 +1,10 @@
 #include "gui_installer.hpp"
+#include "file_copier.hpp"
 #include <iostream>
 #include <QCoreApplication>
 
-GuiInstaller::GuiInstaller(QObject *parent)
-    : QObject(parent)
+GuiInstaller::GuiInstaller(FileCopier& fileCopier, QObject *parent)
+    : m_fileCopier(fileCopier), QObject(parent)
 {
 }
 
@@ -22,6 +23,7 @@ void GuiInstaller::installDevice(GuiInstaller::DeviceType deviceType)
         switch (deviceType) {
             case GuiDevice:
                 std::cout << "GuiDevice" << "\n";
+                m_fileCopier.setupGuiDevice();
                 break;
             case DoorDevice:
                 std::cout << "DoorDevice" << "\n";

@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Write;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::NamedTempFile;
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -81,16 +80,7 @@ impl MqttConfig {
 }
 
 fn setup_path() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let this_file_path = Path::new(file!()).canonicalize()?;
-
-    let proj_basedir = this_file_path
-        .ancestors()
-        .nth(4)
-        .ok_or("Could not determine base directory")?;
-
-    let mqtt_config_path = proj_basedir.join("config").join("mqtt.json");
-
-    Ok(mqtt_config_path)
+    Ok(crate::app_paths::config_dir().join("mqtt.json"))
 }
 
 fn save_to_disk(data: &str, file_path: &Path) -> Result<(), Box<dyn std::error::Error>> {

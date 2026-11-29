@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+QT_PLUGIN_DIR=""
+QML_IMPORT_DIR=""
+
+for candidate in "${APP_ROOT}/usr/plugins" "${APP_ROOT}/usr/lib/qt6/plugins"; do
+    if [[ -d "${candidate}/platforms" ]]; then
+        QT_PLUGIN_DIR="${candidate}"
+        break
+    fi
+done
+
+for candidate in "${APP_ROOT}/usr/qml" "${APP_ROOT}/usr/lib/qt6/qml"; do
+    if [[ -d "${candidate}" ]]; then
+        QML_IMPORT_DIR="${candidate}"
+        break
+    fi
+done
+
+if [[ -z "${QT_PLUGIN_DIR}" ]]; then
+    echo "Could not find bundled Qt platform plugins under ${APP_ROOT}/usr." >&2
+    exit 1
+fi
+
+if [[ -z "${QML_IMPORT_DIR}" ]]; then
+    echo "Could not find bundled Qt QML imports under ${APP_ROOT}/usr." >&2
+    exit 1
+fi
+
+export SYNAPSE_HOME="${APP_ROOT}"
+export LD_LIBRARY_PATH="${APP_ROOT}/usr/lib"
+export QT_PLUGIN_PATH="${QT_PLUGIN_DIR}"
+export QT_QPA_PLATFORM_PLUGIN_PATH="${QT_PLUGIN_DIR}/platforms"
+export QML_IMPORT_PATH="${QML_IMPORT_DIR}"
+export QML2_IMPORT_PATH="${QML_IMPORT_DIR}"
+
+cd "${APP_ROOT}"
+exec "${APP_ROOT}/usr/bin/sHUiBridge" "$@"

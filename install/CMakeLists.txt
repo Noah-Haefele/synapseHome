@@ -47,6 +47,8 @@ set(QML_FILES
 set(SRC_FILES
     src/gui_installer.hpp
     src/gui_installer.cpp
+    src/file_copier.hpp
+    src/file_copier.cpp
 )
 
 foreach(THEME ${THEME_FILES})

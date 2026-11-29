@@ -2,8 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/../../../scripts/logging.sh"
-source "$SCRIPT_DIR/../helpers/package_install.sh"
+source "$SCRIPT_DIR/../logging.sh"
+source "$SCRIPT_DIR/package_install.sh"
 
 if [[ -r /etc/os-release ]]; then
     source /etc/os-release
@@ -26,7 +26,8 @@ if [[ "$DISTRO_ID" =~ ^(ubuntu|debian|linuxmint|pop|elementary)$ ]] ||
         meson \
         ninja-build \
         build-essential \
-        pkg-config
+        pkg-config \
+        protobuf-compiler
 
 elif [[ "$DISTRO_ID" =~ ^(fedora|rhel|centos)$ ]] ||
     [[ "$DISTRO_LIKE" =~ (fedora|rhel) ]]; then
@@ -40,7 +41,8 @@ elif [[ "$DISTRO_ID" =~ ^(fedora|rhel|centos)$ ]] ||
         ninja-build \
         gcc-c++ \
         make \
-        pkgconf-pkg-config
+        pkgconf-pkg-config \
+        protobuf-compiler
 
 elif [[ "$DISTRO_ID" =~ ^(arch|manjaro|endeavouros)$ ]] ||
     [[ "$DISTRO_LIKE" =~ arch ]]; then
@@ -53,7 +55,8 @@ elif [[ "$DISTRO_ID" =~ ^(arch|manjaro|endeavouros)$ ]] ||
         meson \
         ninja \
         base-devel \
-        pkgconf
+        pkgconf \
+        protobuf
 
 else
     error "Unsupported distribution: ${DISTRO_ID:-unknown}"

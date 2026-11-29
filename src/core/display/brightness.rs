@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Write;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::NamedTempFile;
 
 use crate::platform::linux::display_controller::DspCtrl;
@@ -101,14 +100,7 @@ impl DisplayManager {
 }
 
 fn setup_path() -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let this_file_path = Path::new(file!()).canonicalize()?;
-
-    let proj_basedir = this_file_path
-        .ancestors()
-        .nth(4)
-        .ok_or("Could not determine base directory")?;
-
-    let internal_display_settings_path = proj_basedir.join("internal").join("display.json");
+    let internal_display_settings_path = crate::app_paths::state_dir().join("display.json");
 
     Ok(internal_display_settings_path)
 }

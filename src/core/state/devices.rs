@@ -1,8 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Write;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tempfile::NamedTempFile;
 
 use crate::core::act::mqtt_event::DeviceType;
@@ -306,15 +305,8 @@ impl DeviceManager {
 }
 
 fn setup_paths() -> Result<(PathBuf, PathBuf), Box<dyn std::error::Error>> {
-    let this_file_path = Path::new(file!()).canonicalize()?;
-
-    let proj_basedir = this_file_path
-        .ancestors()
-        .nth(4)
-        .ok_or("Could not determine base directory")?;
-
-    let config_path = proj_basedir.join("config").join("devices.json");
-    let internal_settings_path = proj_basedir.join("internal").join("settings.json");
+    let config_path = crate::app_paths::config_dir().join("devices.json");
+    let internal_settings_path = crate::app_paths::state_dir().join("settings.json");
 
     Ok((config_path, internal_settings_path))
 }

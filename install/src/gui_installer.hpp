@@ -2,6 +2,7 @@
 
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
+#include "file_copier.hpp"
 
 class GuiInstaller : public QObject
 {
@@ -33,7 +34,7 @@ public:
         BackendGui,
     };
 
-    explicit GuiInstaller(QObject *parent = nullptr);
+    explicit GuiInstaller(FileCopier& fileCopier, QObject *parent = nullptr);
 
     Q_ENUM(DeviceType);
     Q_ENUM(Service);
@@ -48,6 +49,8 @@ public:
     bool isGuiDevice() const;
 
 private:
+    FileCopier& m_fileCopier;
+
     void quitGuiInstaller();
 
     int m_currentInstallationPage = 1;

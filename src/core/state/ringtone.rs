@@ -180,9 +180,11 @@ impl RingtoneManager {
 }
 
 fn setup_path() -> (PathBuf, PathBuf) {
-    let base_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let internal_audio_config_path = base_dir.join("internal").join("ringtone.json");
-    let ringtone_dir = base_dir.join("assets").join("audio").join("ringtones");
+    let internal_audio_config_path = crate::app_paths::state_dir().join("ringtone.json");
+    let ringtone_dir = crate::app_paths::app_root()
+        .join("assets")
+        .join("audio")
+        .join("ringtones");
     (internal_audio_config_path, ringtone_dir)
 }
 

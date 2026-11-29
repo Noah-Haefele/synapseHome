@@ -1,0 +1,70 @@
+name: Keep Build Cache Alive
+
+on:
+  schedule:
+    - cron: '0 3 */6 * *'
+  workflow_dispatch:
+
+env:
+  QT_VERSION: '6.8.2'
+
+jobs:
+  keep-cache-alive:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: 'linux'
+          target: 'desktop'
+          arch: 'linux_gcc_64'
+          cache: true
+          cache-key-prefix: 'qt-${{ env.QT_VERSION }}-linux'
+
+      - name: Restore Rust build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-warmup
+          restore-keys: |
+            rust-${{ runner.os }}-
+
+      - name: Restore C++ compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ runner.os }}-warmup
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Restore CMake UI cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build
+          key: cmake-ui-${{ runner.os }}-warmup
+          restore-keys: |
+            cmake-ui-${{ runner.os }}-
+
+      - name: Restore CMake Installer cache
+        uses: actions/cache/restore@v4
+        with:
+          path: install/build
+          key: cmake-installer-${{ runner.os }}-warmup
+          restore-keys: |
+            cmake-installer-${{ runner.os }}-
+
+      - name: Restore AppImage packaging tools
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-tools
+          key: appimage-tools-${{ runner.os }}-warmup
+          restore-keys: |
+            appimage-tools-${{ runner.os }}-

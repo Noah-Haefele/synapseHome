@@ -16,7 +16,7 @@ ApplicationWindow {
     minimumHeight: 550
 
     visible: true
-    title: "Synapse Home Installer"
+    title: "SynapseHome Installer"
 
     color: Theme.colors.secondaryBackground
 

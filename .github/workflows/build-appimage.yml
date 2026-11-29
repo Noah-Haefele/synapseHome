@@ -1,0 +1,153 @@
+name: Build AppImage
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+env:
+  QT_VERSION: '6.8.2'
+
+# Ubuntu 22.04 provides the glibc baseline; its repositories only provide Qt 6.2.
+jobs:
+  build:
+    name: Build SynapseHomeInstaller AppImage
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt ${{ env.QT_VERSION }}
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: 'linux'
+          target: 'desktop'
+          arch: 'linux_gcc_64'
+          cache: true
+          cache-key-prefix: 'qt-${{ env.QT_VERSION }}-linux'
+
+      - name: Install system dependencies
+        run: bash scripts/ci/install-deps.sh
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'build.rs', 'src/**/*.rs') }}
+          restore-keys: |
+            rust-${{ runner.os }}-
+
+      - name: Restore C++ compiler cache
+        id: cache-ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-
+
+      - name: Configure C++ compiler cache
+        run: ccache --max-size=1G
+
+      - name: Restore CMake build — sHUiBridge + gRPC
+        id: cache-cmake-ui
+        uses: actions/cache/restore@v4
+        with:
+          path: build
+          key: cmake-ui-${{ runner.os }}-${{ hashFiles('src/iface/ui/CMakeLists.txt', 'proto/**/*.proto') }}
+          restore-keys: |
+            cmake-ui-${{ runner.os }}-
+
+      - name: Restore CMake build — synapseHomeInstaller
+        id: cache-cmake-installer
+        uses: actions/cache/restore@v4
+        with:
+          path: install/build
+          key: cmake-installer-${{ runner.os }}-${{ hashFiles('install/CMakeLists.txt', 'install/main.cpp', 'install/src/**', 'install/qml/**') }}
+          restore-keys: |
+            cmake-installer-${{ runner.os }}-
+
+      - name: Restore AppImage packaging tools
+        id: cache-appimage-tools
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci-tools
+          key: appimage-tools-${{ runner.os }}-linuxdeploy-continuous-v1
+          restore-keys: |
+            appimage-tools-${{ runner.os }}-
+
+      - name: Build synapsed (Rust daemon)
+        run: bash scripts/build/synapsed.sh
+
+      - name: Build sHUiBridge (Qt6 UI bridge)
+        run: bash scripts/build/ui-bridge.sh --verbose --strip-rpath
+        env:
+          CMAKE_BUILD_TYPE: Release
+          CMAKE_GENERATOR: Ninja
+
+      - name: Save CMake build — sHUiBridge + gRPC
+        if: steps.cache-cmake-ui.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: build
+          key: ${{ steps.cache-cmake-ui.outputs.cache-primary-key }}
+
+      - name: Build synapseHomeInstaller
+        run: bash scripts/build/installer.sh
+
+      - name: Save CMake build — synapseHomeInstaller
+        if: steps.cache-cmake-installer.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: install/build
+          key: ${{ steps.cache-cmake-installer.outputs.cache-primary-key }}
+
+      - name: Show C++ compiler cache statistics
+        run: ccache --show-stats
+
+      - name: Save C++ compiler cache
+        if: steps.cache-ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/ccache
+          key: ${{ steps.cache-ccache.outputs.cache-primary-key }}
+
+      - name: Package AppImage
+        run: bash packaging/build-appimage.sh
+
+      - name: Save AppImage packaging tools
+        if: steps.cache-appimage-tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .ci-tools
+          key: ${{ steps.cache-appimage-tools.outputs.cache-primary-key }}
+
+      - name: Verify AppImage
+        run: |
+          APPIMAGE="$(ls SynapseHomeInstaller-*.AppImage)"
+          echo "AppImage: ${APPIMAGE} ($(du -sh "${APPIMAGE}" | cut -f1))"
+          file "${APPIMAGE}"
+          # AppImage type 2 magic follows the ELF header.
+          python3 -c "
+          import sys
+          data = open('${APPIMAGE}', 'rb').read(12)
+          assert data[:4] == b'\x7fELF', 'Not an ELF file'
+          assert data[8:11] == b'AI\x02',  'Missing AppImage magic (AI\x02 at offset 8)'
+          print('AppImage magic: OK')
+          "
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynapseHomeInstaller-AppImage
+          path: SynapseHomeInstaller-*.AppImage
+          if-no-files-found: error
+          retention-days: 30

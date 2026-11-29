@@ -1,5 +1,5 @@
-use webrtc_audio_processing::*;
 use webrtc_audio_processing::config::EchoCanceller;
+use webrtc_audio_processing::*;
 
 pub struct AecHandler {
     audio_processor: webrtc_audio_processing::Processor,
@@ -10,12 +10,13 @@ impl AecHandler {
         let sample_rate = 48_000;
         let audio_processor = Processor::new(sample_rate)?;
 
-        let config = Config { echo_canceller: Some(EchoCanceller::default()), ..Default::default() };
+        let config = Config {
+            echo_canceller: Some(EchoCanceller::default()),
+            ..Default::default()
+        };
         audio_processor.set_config(config);
 
-        let aec_handler = Self {
-            audio_processor,
-        };
+        let aec_handler = Self { audio_processor };
 
         Ok(aec_handler)
     }

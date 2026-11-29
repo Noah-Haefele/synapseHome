@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ -z "${SYNAPSE_REAL_MESON:-}" || ! -x "${SYNAPSE_REAL_MESON}" ]]; then
+    printf 'SYNAPSE_REAL_MESON must point to an executable Meson binary.\n' >&2
+    exit 127
+fi
+
+if [[ "${1:-}" == "setup" && $# -ge 3 ]]; then
+    args=("$@")
+    build_dir="${args[$((${#args[@]} - 2))]}"
+
+    if [[ "${build_dir##*/}" == "webrtc-audio-processing-build" &&
+        ! -f "${build_dir}/meson-private/coredata.dat" ]]; then
+        # webrtc-audio-processing-sys 2.1.0 requests reconfigure for a fresh Cargo build directory.
+        setup_args=()
+        for arg in "$@"; do
+            [[ "${arg}" == "--reconfigure" ]] || setup_args+=("${arg}")
+        done
+        exec "${SYNAPSE_REAL_MESON}" "${setup_args[@]}"
+    fi
+fi
+
+exec "${SYNAPSE_REAL_MESON}" "$@"

@@ -1,5 +1,5 @@
 # C++ build artifacts
-build/
+/build/
 
 # Rust build artifacts
 target/
@@ -9,3 +9,13 @@ target/
 
 # Misc.
 .cache/
+
+# CI tooling (linuxdeploy AppImages downloaded during packaging)
+.ci-tools/
+
+# AppImage build artifacts
+AppDir/
+*.AppImage
+
+# Installer CMake build
+install/build/
