@@ -2,8 +2,8 @@ use std::sync::{Arc, Mutex};
 use tonic::{Request, Response, Status};
 
 use crate::core::act::call::call_handler::CallHandler;
+use crate::core::act::commands_handler::CommandsHandler;
 use crate::core::act::mqtt_event::DeviceType;
-use crate::core::act::commands_handler::{self, CommandsHandler};
 use crate::core::api::proto;
 use crate::core::state::devices::DeviceManager;
 use crate::networking::net_iface::NetIface;
