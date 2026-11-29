@@ -22,11 +22,10 @@ void GuiInstaller::installDevice(GuiInstaller::DeviceType deviceType)
 
         switch (deviceType) {
             case GuiDevice:
-                std::cout << "GuiDevice" << "\n";
                 m_fileCopier.setupGuiDevice();
                 break;
             case DoorDevice:
-                std::cout << "DoorDevice" << "\n";
+                m_fileCopier.setupDoorDevice();
                 break;
         }
     }
