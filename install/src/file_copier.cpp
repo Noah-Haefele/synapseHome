@@ -3,15 +3,20 @@
 #include <cstdlib>
 #include <iostream>
 #include <vector>
+#include <pwd.h>
 
 namespace fs = std::filesystem;
 
 FileCopier::FileCopier()
     : m_appdirPath(getAppdir())
-    , m_homePath(getHomeDir())
     , m_payloadPath(m_appdirPath / "usr/share/synapseHomeInstaller/payload")
     , m_installPath("/opt/synapseHome")
 {
+    const char* user = std::getenv("SUDO_USER");
+    if (!user) user = std::getenv("USER");
+
+    const passwd* pw = getpwnam(user);
+    m_homePath = pw ? pw->pw_dir : "/root";
 }
 
 fs::path FileCopier::getAppdir()
