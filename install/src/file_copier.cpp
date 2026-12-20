@@ -220,36 +220,6 @@ QString FileCopier::installPayloadAsRoot(std::string_view deviceName)
         }
     }
 
-    if (::geteuid() == 0) {
-        const fs::path desktopEntry("/usr/share/applications/synapse-home.desktop");
-        if (deviceName == "guiDevice") {
-            if (!copyFile(destination / "synapse-ui.desktop", desktopEntry)) {
-                return "SynapseHome was installed, but its shared desktop entry could not be created.";
-            }
-
-            const std::vector<fs::path> icons = {
-                "48x48/synapse-home.png",
-                "128x128/synapse-home.png",
-                "256x256/synapse-home.png",
-                "512x512/synapse-home.png",
-                "scalable/synapse-home.svg",
-            };
-            for (const auto& icon : icons) {
-                const fs::path iconSource = destination / "icons" / icon;
-                const fs::path iconTarget =
-                    fs::path("/usr/share/icons/hicolor") / icon.parent_path() / "apps" / icon.filename();
-                if (!copyFile(iconSource, iconTarget)) {
-                    return "SynapseHome was installed, but a shared application icon could not be installed.";
-                }
-            }
-        } else {
-            fs::remove(desktopEntry, ec);
-            if (ec) {
-                return "SynapseHome was installed, but the obsolete shared desktop entry could not be removed.";
-            }
-        }
-    }
-
     return {};
 }
 
@@ -262,28 +232,12 @@ QString FileCopier::installSharedPayload(std::string_view deviceName) const
     std::string installedBuildId;
     std::getline(sourceVersion, sourceBuildId);
     std::getline(installedVersion, installedBuildId);
-    bool sharedDesktopReady = true;
-    if (deviceName == "guiDevice") {
-        sharedDesktopReady = pathExists("/usr/share/applications/synapse-home.desktop");
-        for (const fs::path& icon : {
-                 fs::path("48x48/apps/synapse-home.png"),
-                 fs::path("128x128/apps/synapse-home.png"),
-                 fs::path("256x256/apps/synapse-home.png"),
-                 fs::path("512x512/apps/synapse-home.png"),
-                 fs::path("scalable/apps/synapse-home.svg"),
-             }) {
-            sharedDesktopReady = pathExists(fs::path("/usr/share/icons/hicolor") / icon) &&
-                sharedDesktopReady;
-        }
-    } else {
-        sharedDesktopReady = !pathExists("/usr/share/applications/synapse-home.desktop");
-    }
     std::error_code installStatusError;
     const bool sharedDeviceReady =
         !fs::is_symlink(m_installPath, installStatusError) && !installStatusError &&
         pathExists(m_installPath / ".synapseHome-build-id");
     if (sharedDeviceReady && !sourceBuildId.empty() &&
-        sourceBuildId == installedBuildId && sharedDesktopReady) {
+        sourceBuildId == installedBuildId) {
         return {};
     }
 
