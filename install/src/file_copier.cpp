@@ -215,16 +215,16 @@ void FileCopier::setupDevice(std::string_view deviceName, std::string_view stale
     if (deviceName == "guiDevice") {
         copyFile(
             payloadDevicePath / "gui-synapsed.service",
-            fs::path{"/etc/systemd/system/gui-synapsed.service"}
+            m_homePath / ".config/systemd/user/gui-synapsed.service"
         );
         copyFile(
             payloadDevicePath / "synapse-ui.service",
-            fs::path{"/etc/systemd/system/synapse-ui.service"}
+            m_homePath / ".config/systemd/user/synapse-ui.service"
         );
     } else {
         copyFile(
             payloadDevicePath / "door-synapsed.service",
-            fs::path{"/etc/systemd/system/door-synapsed.service"}
+            m_homePath / ".config/systemd/user/door-synapsed.service"
         );
     }
 }
