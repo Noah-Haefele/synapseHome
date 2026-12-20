@@ -49,6 +49,8 @@ set(SRC_FILES
     src/gui_installer.cpp
     src/file_copier.hpp
     src/file_copier.cpp
+    src/target_user.hpp
+    src/target_user.cpp
     src/service_manager.hpp
     src/service_manager.cpp
 )

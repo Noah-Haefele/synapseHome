@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string_view>
+#include "target_user.hpp"
 
 class FileCopier
 {
@@ -30,4 +31,6 @@ private:
     std::filesystem::path m_homePath;
     std::filesystem::path m_payloadPath;
     std::filesystem::path m_installPath;
+
+    synapse::installer::TargetUser m_targetUser;
 };

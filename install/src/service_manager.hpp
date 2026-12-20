@@ -3,6 +3,7 @@
 #include <QString>
 #include <QStringList>
 #include <filesystem>
+#include "target_user.hpp"
 
 class SystemdServiceManager
 {
@@ -18,18 +19,9 @@ public:
         BackendAndGui,
     };
 
-    struct TargetUser {
-        QString name;
-        uid_t uid = 0;
-        gid_t gid = 0;
-        std::filesystem::path home;
-        bool valid = false;
-    };
-
     QString configure(DeviceType device, ServiceSelection selection) const;
 
 private:
-    static TargetUser resolveTargetUser();
-    static QString runSystemctl(const TargetUser& user, const QStringList& arguments);
-    static QString formatRecoveryHint(const SystemdServiceManager::TargetUser& user, const QStringList& arguments);
+    static QString runSystemctl(const synapse::installer::TargetUser& user, const QStringList& arguments);
+    static QString formatRecoveryHint(const synapse::installer::TargetUser& user, const QStringList& arguments);
 };

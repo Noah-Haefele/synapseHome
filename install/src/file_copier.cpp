@@ -1,22 +1,19 @@
 #include "file_copier.hpp"
+#include <unistd.h>
 
 #include <cstdlib>
 #include <iostream>
 #include <vector>
-#include <pwd.h>
 
 namespace fs = std::filesystem;
 
 FileCopier::FileCopier()
     : m_appdirPath(getAppdir())
+    , m_targetUser(synapse::installer::resolveTargetUser())
+    , m_homePath(m_targetUser.valid ? m_targetUser.home : fs::path("/root"))
     , m_payloadPath(m_appdirPath / "usr/share/synapseHomeInstaller/payload")
     , m_installPath("/opt/synapseHome")
 {
-    const char* user = std::getenv("SUDO_USER");
-    if (!user) user = std::getenv("USER");
-
-    const passwd* pw = getpwnam(user);
-    m_homePath = pw ? pw->pw_dir : "/root";
 }
 
 fs::path FileCopier::getAppdir()
@@ -147,6 +144,15 @@ void FileCopier::setupInstallerIcon()
         const fs::path payloadDesktopPath = m_payloadPath / "installerApp/synapse-home-installer.desktop";
         copyFile(payloadDesktopPath, desktopPath);
     }
+
+    // Chown
+    if (::geteuid() == 0 && m_targetUser.valid) {
+        synapse::installer::chownPathRecursive(
+            m_homePath / ".local/share",
+            m_targetUser.uid,
+            m_targetUser.gid
+        );
+    }
 }
 
 void FileCopier::setupGuiDeviceIcons()
@@ -173,6 +179,15 @@ void FileCopier::setupGuiDeviceIcons()
             copyFile(payloadIconBase / iconPath, absoluteIconPath);
         }
     }
+
+    // Chown
+    if (::geteuid() == 0 && m_targetUser.valid) {
+        synapse::installer::chownPathRecursive(
+            m_homePath / ".local/share",
+            m_targetUser.uid,
+            m_targetUser.gid
+        );
+    }
 }
 
 void FileCopier::setupGuiDeviceDesktopEntry()
@@ -187,6 +202,15 @@ void FileCopier::setupGuiDeviceDesktopEntry()
         const fs::path payloadDesktopPath =
             m_payloadPath / "synapseHome/guiDevice/synapse-ui.desktop";
         copyFile(payloadDesktopPath, desktopPath);
+    }
+
+    // Chown
+    if (::geteuid() == 0 && m_targetUser.valid) {
+        synapse::installer::chownPathRecursive(
+            m_homePath / ".local/share",
+            m_targetUser.uid,
+            m_targetUser.gid
+        );
     }
 }
 
@@ -225,6 +249,15 @@ void FileCopier::setupDevice(std::string_view deviceName, std::string_view stale
         copyFile(
             payloadDevicePath / "door-synapsed.service",
             m_homePath / ".config/systemd/user/door-synapsed.service"
+        );
+    }
+
+    // Chown
+    if (::geteuid() == 0 && m_targetUser.valid) {
+        synapse::installer::chownPathRecursive(
+            m_homePath / ".config/systemd/user",
+            m_targetUser.uid,
+            m_targetUser.gid
         );
     }
 }

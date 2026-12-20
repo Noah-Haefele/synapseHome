@@ -3,8 +3,6 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QStringList>
-#include <pwd.h>
-#include <cstdlib>
 #include <unistd.h>
 
 QString SystemdServiceManager::configure(
@@ -12,7 +10,7 @@ QString SystemdServiceManager::configure(
     ServiceSelection selection
 ) const
 {
-    const TargetUser target = resolveTargetUser();
+    const synapse::installer::TargetUser target = synapse::installer::resolveTargetUser();
     const std::filesystem::path homePath = target.valid ? target.home : std::filesystem::path("/root");
 
     const QStringList allUnits = {
@@ -75,26 +73,7 @@ QString SystemdServiceManager::configure(
     return errors.join('\n');
 }
 
-SystemdServiceManager::TargetUser SystemdServiceManager::resolveTargetUser()
-{
-    const char* name = std::getenv("SUDO_USER");
-    if (!name || !*name) name = std::getenv("USER");
-    if (!name || !*name) return {};
-
-    errno = 0;
-    const passwd* pw = getpwnam(name);
-    if (!pw) return {};
-
-    return TargetUser{
-        QString::fromLocal8Bit(pw->pw_name),
-        pw->pw_uid,
-        pw->pw_gid,
-        pw->pw_dir ? std::filesystem::path(pw->pw_dir) : std::filesystem::path{},
-        true
-    };
-}
-
-QString SystemdServiceManager::formatRecoveryHint(const SystemdServiceManager::TargetUser& user, const QStringList& arguments)
+QString SystemdServiceManager::formatRecoveryHint(const synapse::installer::TargetUser& user, const QStringList& arguments)
 {
     if (!user.valid || geteuid() == user.uid) {
         return {};
@@ -113,11 +92,11 @@ QString SystemdServiceManager::formatRecoveryHint(const SystemdServiceManager::T
         .arg(arguments.join(' '));
 }
 
-QString SystemdServiceManager::runSystemctl(const TargetUser& user, const QStringList& arguments)
+QString SystemdServiceManager::runSystemctl(const synapse::installer::TargetUser& user, const QStringList& arguments)
 {
     QStringList args = {"--user"};
     if (geteuid() != user.uid && user.valid) {
-        args << ("--machine=" + user.name + "@.host");
+        args << ("--machine=" + QString::fromStdString(user.name) + "@.host");
     }
     args += arguments;
 
