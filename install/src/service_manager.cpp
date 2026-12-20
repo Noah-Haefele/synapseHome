@@ -5,19 +5,15 @@
 #include <QStringList>
 #include <pwd.h>
 #include <cstdlib>
-#include <iostream>
-#include <vector>
+#include <unistd.h>
 
 QString SystemdServiceManager::configure(
     DeviceType device,
     ServiceSelection selection
 ) const
 {
-    const char* user = std::getenv("SUDO_USER");
-    if (!user) user = std::getenv("USER");
-
-    const passwd* pw = getpwnam(user);
-    const std::filesystem::path homePath = pw ? pw->pw_dir : "/root";
+    const TargetUser target = resolveTargetUser();
+    const std::filesystem::path homePath = target.valid ? target.home : std::filesystem::path("/root");
 
     const QStringList allUnits = {
         "gui-synapsed.service",
@@ -52,7 +48,7 @@ QString SystemdServiceManager::configure(
         }
     }
 
-    const QString reloadError = runSystemctl({"daemon-reload"});
+    const QString reloadError = runSystemctl(target, {"daemon-reload"});
     if (!reloadError.isEmpty()) {
         return reloadError;
     }
@@ -63,14 +59,14 @@ QString SystemdServiceManager::configure(
             continue;
         }
 
-        const QString error = runSystemctl({"disable", "--now", unit});
+        const QString error = runSystemctl(target, {"disable", "--now", unit});
         if (!error.isEmpty()) {
             errors << error;
         }
     }
 
     for (const QString& unit : enabledUnits) {
-        const QString error = runSystemctl({"enable", unit});
+        const QString error = runSystemctl(target, {"enable", unit});
         if (!error.isEmpty()) {
             errors << error;
         }
@@ -79,13 +75,53 @@ QString SystemdServiceManager::configure(
     return errors.join('\n');
 }
 
-QString SystemdServiceManager::runSystemctl(const QStringList& arguments)
+SystemdServiceManager::TargetUser SystemdServiceManager::resolveTargetUser()
 {
+    const char* name = std::getenv("SUDO_USER");
+    if (!name || !*name) name = std::getenv("USER");
+    if (!name || !*name) return {};
+
+    errno = 0;
+    const passwd* pw = getpwnam(name);
+    if (!pw) return {};
+
+    return TargetUser{
+        QString::fromLocal8Bit(pw->pw_name),
+        pw->pw_uid,
+        pw->pw_gid,
+        pw->pw_dir ? std::filesystem::path(pw->pw_dir) : std::filesystem::path{},
+        true
+    };
+}
+
+QString SystemdServiceManager::formatRecoveryHint(const SystemdServiceManager::TargetUser& user, const QStringList& arguments)
+{
+    if (!user.valid || geteuid() == user.uid) {
+        return {};
+    }
+
+    const QString unit = arguments.size() >= 2 ? arguments.last() : QString("<unit>");
+    return QString(
+        "\nTry:\n"
+        "  1. Log in as %1\n"
+        "  2. Fix unit ownership if needed: sudo chown -R %1:%2 %3\n"
+        "  3. Retry as %1: systemctl --user %4"
+    )
+        .arg(user.name)
+        .arg(user.gid)
+        .arg(QString::fromStdString((user.home / ".config/systemd/user").string()))
+        .arg(arguments.join(' '));
+}
+
+QString SystemdServiceManager::runSystemctl(const TargetUser& user, const QStringList& arguments)
+{
+    QStringList args = {"--user"};
+    if (geteuid() != user.uid && user.valid) {
+        args << ("--machine=" + user.name + "@.host");
+    }
+    args += arguments;
+
     QProcess process;
-
-    QStringList args = arguments;
-    args.prepend("--user");
-
     process.start("systemctl", args);
 
     if (!process.waitForStarted()) {
@@ -96,14 +132,14 @@ QString SystemdServiceManager::runSystemctl(const QStringList& arguments)
         process.waitForFinished();
         return "systemctl timed out: " + arguments.join(' ');
     }
-
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        QString error = QString("systemctl %1 failed").arg(arguments.join(' '));
+        QString err = QString("systemctl %1 failed").arg(arguments.join(' '));
         const QString details = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
-        if (!details.isEmpty()) {
-            error += ": " + details;
+        if (!details.isEmpty()) err += ": " + details;
+        if (geteuid() != user.uid && user.valid) {
+            err += formatRecoveryHint(user, arguments);
         }
-        return error;
+        return err;
     }
 
     return {};
