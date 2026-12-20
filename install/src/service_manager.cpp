@@ -80,15 +80,19 @@ QString SystemdServiceManager::formatRecoveryHint(const synapse::installer::Targ
     }
 
     const QString unit = arguments.size() >= 2 ? arguments.last() : QString("<unit>");
+    
+    const QString userName = QString::fromStdString(user.name);
+    const QString userDir = QString::fromStdString((user.home / ".config/systemd/user").string());
+
     return QString(
         "\nTry:\n"
         "  1. Log in as %1\n"
         "  2. Fix unit ownership if needed: sudo chown -R %1:%2 %3\n"
         "  3. Retry as %1: systemctl --user %4"
     )
-        .arg(user.name)
+        .arg(userName)
         .arg(user.gid)
-        .arg(QString::fromStdString((user.home / ".config/systemd/user").string()))
+        .arg(userDir)
         .arg(arguments.join(' '));
 }
 
