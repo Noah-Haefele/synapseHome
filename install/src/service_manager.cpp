@@ -1,14 +1,24 @@
-#include "systemd_service_manager.hpp"
+#include "service_manager.hpp"
 
 #include <QFileInfo>
 #include <QProcess>
 #include <QStringList>
+#include <pwd.h>
+#include <cstdlib>
+#include <iostream>
+#include <vector>
 
 QString SystemdServiceManager::configure(
     DeviceType device,
     ServiceSelection selection
 ) const
 {
+    const char* user = std::getenv("SUDO_USER");
+    if (!user) user = std::getenv("USER");
+
+    const passwd* pw = getpwnam(user);
+    const std::filesystem::path homePath = pw ? pw->pw_dir : "/root";
+
     const QStringList allUnits = {
         "gui-synapsed.service",
         "synapse-ui.service",
@@ -32,7 +42,10 @@ QString SystemdServiceManager::configure(
             break;
     }
 
-    const QString unitDirectory = "/etc/systemd/system";
+    const QString unitDirectory =
+        QString::fromStdString(
+            (homePath / ".config/systemd/user").string()
+        );
     for (const QString& unit : enabledUnits) {
         if (!QFileInfo(unitDirectory + "/" + unit).isFile()) {
             return "The selected systemd unit is missing: " + unit;
@@ -69,7 +82,11 @@ QString SystemdServiceManager::configure(
 QString SystemdServiceManager::runSystemctl(const QStringList& arguments)
 {
     QProcess process;
-    process.start("systemctl", arguments);
+
+    QStringList args = arguments;
+    args.prepend("--user");
+
+    process.start("systemctl", args);
 
     if (!process.waitForStarted()) {
         return "Could not start systemctl: " + process.errorString();

@@ -3,7 +3,7 @@
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 #include "file_copier.hpp"
-#include "systemd_service_manager.hpp"
+#include "service_manager.hpp"
 
 class GuiInstaller : public QObject
 {
