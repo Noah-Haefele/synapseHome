@@ -4,8 +4,8 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/opt/synapseHome/doorDevice/launchDaemon
-WorkingDirectory=/opt/synapseHome/doorDevice
+ExecStart=/opt/synapseHome/launchDaemon
+WorkingDirectory=/opt/synapseHome
 Restart=on-failure
 RestartSec=5
 

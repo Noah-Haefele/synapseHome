@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=SynapseHome
 Comment=SynapseHome UI
-Exec=/opt/synapseHome/guiDevice/launchUi
+Exec=/opt/synapseHome/launchUi
 Icon=synapse-home
 Type=Application
 Categories=Network;

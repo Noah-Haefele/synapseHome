@@ -41,7 +41,7 @@ public:
     Q_ENUM(Service);
 
     Q_INVOKABLE void nextInstallationPage();
-    Q_INVOKABLE void installDevice(DeviceType deviceType);
+    Q_INVOKABLE QString installDevice(DeviceType deviceType);
     Q_INVOKABLE QString service(Service service);
     Q_INVOKABLE void finishGuiInstaller();
     Q_INVOKABLE void launchApplication();

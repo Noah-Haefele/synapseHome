@@ -15,6 +15,5 @@ struct TargetUser {
 };
 
 TargetUser resolveTargetUser();
-bool chownPathRecursive(const std::filesystem::path& root, uid_t uid, gid_t gid);
 
 }

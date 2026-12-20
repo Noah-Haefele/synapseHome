@@ -19,8 +19,10 @@ AppDir/
 /packaging/payload/synapseHome/guiDevice/assets/
 /packaging/payload/synapseHome/guiDevice/config/
 /packaging/payload/synapseHome/guiDevice/usr/
+/packaging/payload/synapseHome/guiDevice/.synapseHome-build-id
 /packaging/payload/synapseHome/doorDevice/config/
 /packaging/payload/synapseHome/doorDevice/usr/
+/packaging/payload/synapseHome/doorDevice/.synapseHome-build-id
 
 # Installer CMake build
 install/build/

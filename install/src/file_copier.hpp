@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <QString>
 #include <string_view>
 #include "target_user.hpp"
 
@@ -9,28 +10,28 @@ class FileCopier
 public:
     FileCopier();
 
+    static QString installPayloadAsRoot(std::string_view deviceName);
     void setupInstallerIcon();
-    void setupGuiDevice();
-    void setupDoorDevice();
+    QString setupGuiDevice();
+    QString setupDoorDevice();
     void printAppdir() const;
 
 private:
     static std::filesystem::path getAppdir();
-    static std::filesystem::path getHomeDir();
     static bool pathExists(const std::filesystem::path& path);
     static bool removePath(const std::filesystem::path& path);
     static bool copyFile(const std::filesystem::path& source, const std::filesystem::path& destination);
     static bool copyDirectory(const std::filesystem::path& source, const std::filesystem::path& destination);
 
-    void setupGuiDeviceIcons();
-    void setupGuiDeviceDesktopEntry();
+    bool setupGuiDeviceIcons();
+    bool setupGuiDeviceDesktopEntry();
     void removeGuiDeviceDesktopEntry();
-    void setupDevice(std::string_view deviceName, std::string_view staleDeviceName);
+    QString installSharedPayload(std::string_view deviceName) const;
+    QString setupDevice(std::string_view deviceName);
 
     std::filesystem::path m_appdirPath;
+    synapse::installer::TargetUser m_targetUser;
     std::filesystem::path m_homePath;
     std::filesystem::path m_payloadPath;
     std::filesystem::path m_installPath;
-
-    synapse::installer::TargetUser m_targetUser;
 };
