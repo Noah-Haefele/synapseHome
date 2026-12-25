@@ -72,7 +72,7 @@ Rectangle {
             spacing: 18
 
             Text {
-                text: "Configure system services"
+                text: "Configure user services"
                 font.pixelSize: 30
                 font.weight: Font.DemiBold
                 color: Theme.colors.text
@@ -98,7 +98,7 @@ Rectangle {
                 visible: !root.guiDevice
 
                 width: parent.width
-                text: "Choose whether the backend daemon (synapsed) should run automatically as a system service. This determines how synapseHome operates in the background. For more information, visit the synapseHome GitHub page."
+                text: "Choose whether the backend daemon (synapsed) should run automatically as a user service. This determines how synapseHome operates in the background. For more information, visit the synapseHome GitHub page."
                 font.pixelSize: 15
                 color: Theme.colors.tertiaryText
                 wrapMode: Text.WordWrap
@@ -110,7 +110,7 @@ Rectangle {
                 visible: root.guiDevice
 
                 width: parent.width
-                text: "Choose whether the backend daemon (synapsed) should run automatically as a system service, either alone or together with the graphical interface (synapse UI). The selected components will be configured accordingly. For more information, visit the synapseHome GitHub page."
+                text: "Choose whether the backend daemon (synapsed) should run automatically as a user service, either alone or together with the graphical interface (synapse UI). The selected components will be configured accordingly. For more information, visit the synapseHome GitHub page."
                 font.pixelSize: 15
                 color: Theme.colors.tertiaryText
                 wrapMode: Text.WordWrap
@@ -130,7 +130,7 @@ Rectangle {
                 spacing: 20
 
                 Text {
-                    text: "System services"
+                    text: "User services"
                     font.pixelSize: 16
                     font.weight: Font.Medium
                     color: Theme.colors.text
@@ -167,7 +167,7 @@ Rectangle {
                 spacing: 12
 
                 RadioButton {
-                    text: "No system services"
+                    text: "No user services"
                     checked: root.selectedService === "none"
 
                     onClicked: root.selectServices("none")

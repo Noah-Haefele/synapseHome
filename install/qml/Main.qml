@@ -78,7 +78,7 @@ ApplicationWindow {
             visible: root.currentStep === 2
         }
 
-        SystemServices {
+        UserServices {
             Layout.fillHeight: true
             Layout.fillWidth: true
 

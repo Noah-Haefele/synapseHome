@@ -38,7 +38,7 @@ Rectangle {
 
         Text {
             width: parent.width
-            text: "The installation process is now complete. Your device is ready to use synapseHome. Depending on your selected configuration, the system services will start automatically on the next boot. The application is already available in the application hub and can also be launched directly from here."
+            text: "The installation process is now complete. Your device is ready to use synapseHome. Depending on your selected configuration, the user services will start automatically on the next boot. The application is already available in the application hub and can also be launched directly from here."
             font.pixelSize: 15
             color: Theme.colors.tertiaryText
             wrapMode: Text.WordWrap
