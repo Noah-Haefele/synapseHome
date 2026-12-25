@@ -9,6 +9,7 @@ Rectangle {
     color: Theme.colors.primaryBackground
 
     property string selectedDevice: ""
+    property string installationError: ""
     property bool error: false
 
     function validatePageSwitch() {
@@ -118,6 +119,15 @@ Rectangle {
                     visible: error
                 }
             }
+
+            Text {
+                width: parent.width
+                text: installationError
+                font.pixelSize: 14
+                color: Theme.colors.error
+                wrapMode: Text.WordWrap
+                visible: installationError !== ""
+            }
         }
         
         Rectangle {
@@ -174,13 +184,15 @@ Rectangle {
             if (validatePageSwitch()) {
                 switch (root.selectedDevice) {
                     case "touch":
-                        GuiInstaller.installDevice(GuiInstaller.GuiDevice)
+                        root.installationError = GuiInstaller.installDevice(GuiInstaller.GuiDevice)
                         break
                     case "door":
-                        GuiInstaller.installDevice(GuiInstaller.DoorDevice)
+                        root.installationError = GuiInstaller.installDevice(GuiInstaller.DoorDevice)
                         break
                 }
-                GuiInstaller.nextInstallationPage()
+                if (root.installationError === "") {
+                    GuiInstaller.nextInstallationPage()
+                }
             }
         }
     }

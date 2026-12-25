@@ -2,6 +2,8 @@
 
 #include <QString>
 #include <QStringList>
+#include <filesystem>
+#include "target_user.hpp"
 
 class SystemdServiceManager
 {
@@ -20,5 +22,6 @@ public:
     QString configure(DeviceType device, ServiceSelection selection) const;
 
 private:
-    static QString runSystemctl(const QStringList& arguments);
+    static QString runSystemctl(const synapse::installer::TargetUser& user, const QStringList& arguments);
+    static QString formatRecoveryHint(const synapse::installer::TargetUser& user, const QStringList& arguments);
 };

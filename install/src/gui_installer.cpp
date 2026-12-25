@@ -14,22 +14,27 @@ void GuiInstaller::nextInstallationPage()
     emit currentInstallationPageChanged();
 }
 
-void GuiInstaller::installDevice(GuiInstaller::DeviceType deviceType)
+QString GuiInstaller::installDevice(GuiInstaller::DeviceType deviceType)
 {
     if (!m_deviceConfigured || m_deviceType != deviceType) {
+        QString error;
+        switch (deviceType) {
+            case GuiDevice:
+                error = m_fileCopier.setupGuiDevice();
+                break;
+            case DoorDevice:
+                error = m_fileCopier.setupDoorDevice();
+                break;
+        }
+        if (!error.isEmpty()) {
+            return error;
+        }
+
         m_deviceType = deviceType;
         m_deviceConfigured = true;
         emit deviceTypeChanged();
-
-        switch (deviceType) {
-            case GuiDevice:
-                m_fileCopier.setupGuiDevice();
-                break;
-            case DoorDevice:
-                m_fileCopier.setupDoorDevice();
-                break;
-        }
     }
+    return {};
 }
 
 QString GuiInstaller::service(GuiInstaller::Service service)

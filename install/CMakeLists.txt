@@ -40,7 +40,7 @@ set(QML_FILES
 
     qml/subviews/Welcome.qml
     qml/subviews/DeviceSelection.qml
-    qml/subviews/SystemServices.qml
+    qml/subviews/UserServices.qml
     qml/subviews/Finish.qml
 )
 
@@ -49,8 +49,10 @@ set(SRC_FILES
     src/gui_installer.cpp
     src/file_copier.hpp
     src/file_copier.cpp
-    src/systemd_service_manager.hpp
-    src/systemd_service_manager.cpp
+    src/target_user.hpp
+    src/target_user.cpp
+    src/service_manager.hpp
+    src/service_manager.cpp
 )
 
 foreach(THEME ${THEME_FILES})

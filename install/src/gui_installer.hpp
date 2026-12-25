@@ -3,7 +3,7 @@
 #include <QObject>
 #include <QtQml/qqmlregistration.h>
 #include "file_copier.hpp"
-#include "systemd_service_manager.hpp"
+#include "service_manager.hpp"
 
 class GuiInstaller : public QObject
 {
@@ -41,7 +41,7 @@ public:
     Q_ENUM(Service);
 
     Q_INVOKABLE void nextInstallationPage();
-    Q_INVOKABLE void installDevice(DeviceType deviceType);
+    Q_INVOKABLE QString installDevice(DeviceType deviceType);
     Q_INVOKABLE QString service(Service service);
     Q_INVOKABLE void finishGuiInstaller();
     Q_INVOKABLE void launchApplication();

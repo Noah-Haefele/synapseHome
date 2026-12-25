@@ -72,6 +72,10 @@ mkdir -p \
     "${DOOR_DEVICE_STAGE_DIR}/assets/audio/ringtones" \
     "${INSTALLER_APP_DIR}"
 
+BUILD_ID="${GITHUB_SHA:-$(git -C "${PROJECT_ROOT}" rev-parse HEAD)-$(date +%s)}"
+printf '%s guiDevice\n' "${BUILD_ID}" > "${GUI_DEVICE_STAGE_DIR}/.synapseHome-build-id"
+printf '%s doorDevice\n' "${BUILD_ID}" > "${DOOR_DEVICE_STAGE_DIR}/.synapseHome-build-id"
+
 info "Copying runtime config, assets and system-service files"
 cp "${PROJECT_ROOT}/config/mqtt.json"    "${GUI_DEVICE_STAGE_DIR}/config/"
 cp "${PROJECT_ROOT}/config/devices.json" "${GUI_DEVICE_STAGE_DIR}/config/"
@@ -89,6 +93,8 @@ chmod +x "${DOOR_DEVICE_STAGE_DIR}/launchDaemon"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/gui-synapsed.service" "${GUI_DEVICE_STAGE_DIR}/"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/synapse-ui.service" "${GUI_DEVICE_STAGE_DIR}/"
 cp "${DOOR_DEVICE_PAYLOAD_DIR}/door-synapsed.service" "${DOOR_DEVICE_STAGE_DIR}/"
+cp -a "${GUI_DEVICE_PAYLOAD_DIR}/icons" "${GUI_DEVICE_STAGE_DIR}/"
+cp "${GUI_DEVICE_PAYLOAD_DIR}/synapse-ui.desktop" "${GUI_DEVICE_STAGE_DIR}/"
 
 info "Copying installerApp payload"
 cp -r "${PROJECT_ROOT}/packaging/payload/installerApp/." "${INSTALLER_APP_DIR}/"
@@ -275,6 +281,11 @@ step "Running linuxdeploy"
 
 INSTALLER_QML_SOURCES_PATHS="${PROJECT_ROOT}/install/qml:${PROJECT_ROOT}/assets/themes"
 
+if ! grep -aFq 'Main 1.0 qml/Main.qml' "${INSTALLER_BIN}"; then
+    error "Installer QML resources are missing from the built executable."
+    exit 1
+fi
+
 APPIMAGE_EXTRACT_AND_RUN=1 \
 QMAKE="${QMAKE}" \
 QML_SOURCES_PATHS="${INSTALLER_QML_SOURCES_PATHS}" \
@@ -284,6 +295,45 @@ QML_SOURCES_PATHS="${INSTALLER_QML_SOURCES_PATHS}" \
     --plugin qt \
     --desktop-file "${PROJECT_ROOT}/packaging/synapse-home-installer.desktop" \
     --icon-file "${PROJECT_ROOT}/packaging/synapse-home-installer.png"
+
+INSTALLER_RUNTIME="${APPDIR}/usr"
+if [[ -z "$(find "${INSTALLER_RUNTIME}/lib" -name 'libQt6Core.so*' -print -quit 2>/dev/null)" ]]; then
+    error "Qt runtime libraries were not bundled for the installer."
+    exit 1
+fi
+
+INSTALLER_QT_PLUGIN_DIR=""
+for candidate in "${INSTALLER_RUNTIME}/plugins" "${INSTALLER_RUNTIME}/lib/qt6/plugins"; do
+    if [[ -d "${candidate}/platforms" ]]; then
+        INSTALLER_QT_PLUGIN_DIR="${candidate}"
+        break
+    fi
+done
+if [[ -z "${INSTALLER_QT_PLUGIN_DIR}" ]]; then
+    error "Qt platform plugins were not bundled for the installer."
+    exit 1
+fi
+
+INSTALLER_QML_IMPORT_DIR=""
+for candidate in "${INSTALLER_RUNTIME}/qml" "${INSTALLER_RUNTIME}/lib/qt6/qml"; do
+    if [[ -d "${candidate}" ]]; then
+        INSTALLER_QML_IMPORT_DIR="${candidate}"
+        break
+    fi
+done
+if [[ -z "${INSTALLER_QML_IMPORT_DIR}" ]]; then
+    error "Qt QML imports were not bundled for the installer."
+    exit 1
+fi
+
+for module in QtQuick QtQuick/Controls QtQuick/Layouts QtQuick/Templates QtQuick/Window; do
+    if [[ ! -d "${INSTALLER_QML_IMPORT_DIR}/${module}" ]]; then
+        error "Required installer QML module was not bundled: ${module}"
+        exit 1
+    fi
+done
+
+check_dependencies "${INSTALLER_BIN}" "${INSTALLER_RUNTIME}/lib"
 
 info "Adding the isolated guiDevice bundle to the synapseHome payload"
 mkdir -p "${DEVICE_PAYLOAD_ROOT}"
