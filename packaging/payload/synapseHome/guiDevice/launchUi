@@ -37,4 +37,4 @@ export QML_IMPORT_PATH="${QML_IMPORT_DIR}"
 export QML2_IMPORT_PATH="${QML_IMPORT_DIR}"
 
 cd "${APP_ROOT}"
-exec "${APP_ROOT}/usr/bin/sHUiBridge" "$@"
+exec "${APP_ROOT}/usr/bin/synapseUI" "$@"

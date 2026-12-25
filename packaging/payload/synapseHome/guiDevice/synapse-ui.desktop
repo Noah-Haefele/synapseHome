@@ -5,5 +5,5 @@ Exec=/opt/synapseHome/launchUi
 Icon=synapse-home
 Type=Application
 Categories=Network;
-StartupWMClass=synapseHome
+StartupWMClass=synapseUI
 Terminal=false

@@ -85,7 +85,7 @@ This compiles and starts `touch_device`. The gRPC server comes up on port `50051
 ### Step 5 — Launch the UI
 
 ```bash
-./build/sHUiBridge
+./build/synapseUI
 ```
 
 The UI connects to the local daemon via gRPC. The station is ready.

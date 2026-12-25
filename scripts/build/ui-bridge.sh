@@ -31,7 +31,7 @@ done
 mkdir -p "${BUILD_DIR}"
 trap 'error "UI build failed. Check logs at: ${CONFIG_LOG} and ${BUILD_LOG}"; exit 1' ERR
 
-step "Building sHUiBridge"
+step "Building synapseUI"
 
 CMAKE_ARGS=()
 if [[ -n "${QT_ROOT_DIR:-}" ]]; then
@@ -56,11 +56,11 @@ else
 fi
 
 if [[ "${STRIP_RPATH}" == true ]]; then
-    step "Clearing sHUiBridge RPATH"
-    patchelf --remove-rpath "${BUILD_DIR}/sHUiBridge"
+    step "Clearing synapseUI RPATH"
+    patchelf --remove-rpath "${BUILD_DIR}/synapseUI"
 fi
 
 trap - ERR
 info "Configure log: ${CONFIG_LOG}"
 info "Build log: ${BUILD_LOG}"
-success "sHUiBridge built: build/sHUiBridge ($(du -sh "${BUILD_DIR}/sHUiBridge" | cut -f1))"
+success "synapseUI built: build/synapseUI ($(du -sh "${BUILD_DIR}/synapseUI" | cut -f1))"
