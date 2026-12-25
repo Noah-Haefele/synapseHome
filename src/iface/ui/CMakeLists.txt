@@ -1,7 +1,6 @@
 cmake_minimum_required(VERSION 3.31.6)
 
-# sHUiBridge = synapseHomeUiBridge
-project(sHUiBridge VERSION 1.0.0 LANGUAGES CXX)
+project(synapseUI VERSION 1.0.0 LANGUAGES CXX)
 
 include(FetchContent)
 
@@ -101,7 +100,7 @@ find_package(Qt6 6.5 COMPONENTS REQUIRED
 
 qt_standard_project_setup(REQUIRES 6.5)
 
-qt_add_executable(sHUiBridge
+qt_add_executable(synapseUI
     main.cpp
 
     ${PROTO_SRC_FILES}
@@ -207,7 +206,7 @@ set_source_files_properties(
     QT_QML_SINGLETON_TYPE TRUE
 )
 
-qt_add_qml_module(sHUiBridge
+qt_add_qml_module(synapseUI
     URI UiBridge
     VERSION 1.0.0
 
@@ -216,13 +215,13 @@ qt_add_qml_module(sHUiBridge
     RESOURCES ${ICON_FILES}
 )
 
-target_include_directories(sHUiBridge PRIVATE
+target_include_directories(synapseUI PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_SOURCE_DIR}/api"
     "${CMAKE_CURRENT_BINARY_DIR}"
 )
 
-target_link_libraries(sHUiBridge PRIVATE
+target_link_libraries(synapseUI PRIVATE
     grpc++
     Qt6::Quick
     Qt6::Qml

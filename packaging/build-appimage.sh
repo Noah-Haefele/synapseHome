@@ -14,7 +14,7 @@ OUTPUT_NAME="SynapseHomeInstaller-x86_64.AppImage"
 step "Checking build outputs"
 
 INSTALLER_BIN="${PROJECT_ROOT}/install/build/synapseHomeInstaller"
-UIBRIDGE_BIN="${PROJECT_ROOT}/build/sHUiBridge"
+UIBRIDGE_BIN="${PROJECT_ROOT}/build/synapseUI"
 TOUCH_DEVICE_BIN="${PROJECT_ROOT}/target/release/touch_device"
 DOOR_DEVICE_BIN="${PROJECT_ROOT}/target/release/door_device"
 
@@ -128,7 +128,7 @@ QML_SOURCES_PATHS="${GUI_DEVICE_QML_SOURCES_PATHS}" \
     --plugin qt
 
 GUI_DEVICE_RUNTIME="${GUI_DEVICE_STAGE_APPDIR}/usr"
-for executable in sHUiBridge touch_device; do
+for executable in synapseUI touch_device; do
     if [[ ! -x "${GUI_DEVICE_RUNTIME}/bin/${executable}" ]]; then
         error "linuxdeploy did not place ${executable} in the guiDevice runtime."
         exit 1
@@ -189,7 +189,7 @@ check_dependencies() {
     fi
 }
 
-for executable in sHUiBridge touch_device; do
+for executable in synapseUI touch_device; do
     check_dependencies "${GUI_DEVICE_STAGE_DIR}/usr/bin/${executable}" "${GUI_DEVICE_STAGE_DIR}/usr/lib"
 done
 
