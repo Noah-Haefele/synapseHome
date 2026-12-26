@@ -55,6 +55,8 @@ set(SRC_FILES
     src/service_manager.cpp
     src/appdir.hpp
     src/appdir.cpp
+    src/installation_verifier.hpp
+    src/installation_verifier.cpp
 )
 
 foreach(THEME ${THEME_FILES})
