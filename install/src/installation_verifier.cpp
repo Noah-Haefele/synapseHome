@@ -43,6 +43,8 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
         return false;
     }
 
+    bool oldVersion = false;
+
     for (const auto& entry : fs::recursive_directory_iterator(a))
     {
         auto relative = entry.path().lexically_relative(a);
@@ -56,6 +58,11 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
         if (entry.is_regular_file())
         {
             if (fs::file_size(entry.path()) != fs::file_size(target)) {
+                if (relative == ".synapseHome-build-id") {
+                    oldVersion = true;
+                    continue;
+                }
+
                 std::cerr << "SIZE MISMATCH: " << relative
                           << " (reference: " << fs::file_size(entry.path())
                           << ", installed: " << fs::file_size(target) << ")\n";
@@ -76,10 +83,20 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
                 std::istreambuf_iterator<char>(fileB),
                 std::istreambuf_iterator<char>()))
             {
+                if (relative == ".synapseHome-build-id") {
+                    oldVersion = true;
+                    continue;
+                }
+
                 std::cerr << "CONTENT MISMATCH: " << relative << "\n";
                 return false;
             }
         }
+    }
+
+    if (oldVersion) {
+        std::cout << "OLD VERSION INSTALLED\n";
+        return false;
     }
 
     return true;
