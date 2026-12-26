@@ -17,7 +17,6 @@ public:
     void printAppdir() const;
 
 private:
-    static std::filesystem::path getAppdir();
     static bool pathExists(const std::filesystem::path& path);
     static bool removePath(const std::filesystem::path& path);
     static bool copyFile(const std::filesystem::path& source, const std::filesystem::path& destination);

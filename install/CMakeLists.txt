@@ -53,6 +53,8 @@ set(SRC_FILES
     src/target_user.cpp
     src/service_manager.hpp
     src/service_manager.cpp
+    src/appdir.hpp
+    src/appdir.cpp
 )
 
 foreach(THEME ${THEME_FILES})
