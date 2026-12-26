@@ -10,18 +10,45 @@ namespace fs = std::filesystem;
 
 InstallationVerifier:: InstallationVerifier()
     : m_appdir(getAppdir())
+    , m_oldVersion(false)
 {
-    const fs::path optPath = "/opt/synapseHome";
-    if (fs::exists(optPath)){
-        std::cout << "Software available" << "\n";
-        bool result = compareDirectories(getAppimagePayloadPath(), optPath);
-        if (result) {
-            std::cout << "Software complete!" << "\n";
-        } else {
-            std::cout << "Software incomplete!" << "\n";
-        }
+    InstallationState state = verifyInstallation();
+    switch (state) {
+        case InstallationState::OK:
+            std::cout << "OK" << "\n";
+            break;
+        case InstallationState::OUTDATED:
+            std::cout << "OUTDATED" << "\n";
+            break;
+        case InstallationState::DAMAGED:
+            std::cout << "DAMAGED" << "\n";
+            break;
+        case InstallationState::MISSING:
+            std::cout << "MISSING" << "\n";
+            break;
+        default:
+            std::cout << "Unknown status in switch(state)" << "\n";
+            break;
     }
 }
+
+InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation()
+{
+    const fs::path localMachineAppPath = "/opt/synapseHome";
+
+    if (fs::exists(localMachineAppPath)) {
+        if (compareDirectories(getAppimagePayloadPath(), localMachineAppPath)) {
+            return InstallationState::OK;
+        } else {
+            return m_oldVersion
+                ? InstallationState::OUTDATED
+                : InstallationState::DAMAGED;
+        }
+    }
+
+    return InstallationState::MISSING;
+}
+
 
 fs::path InstallationVerifier::getAppimagePayloadPath()
 {
@@ -43,7 +70,7 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
         return false;
     }
 
-    bool oldVersion = false;
+    m_oldVersion = false;
 
     for (const auto& entry : fs::recursive_directory_iterator(a))
     {
@@ -59,8 +86,8 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
         {
             if (fs::file_size(entry.path()) != fs::file_size(target)) {
                 if (relative == ".synapseHome-build-id") {
-                    oldVersion = true;
-                    continue;
+                    m_oldVersion = true;
+                    return false;
                 }
 
                 std::cerr << "SIZE MISMATCH: " << relative
@@ -84,19 +111,14 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
                 std::istreambuf_iterator<char>()))
             {
                 if (relative == ".synapseHome-build-id") {
-                    oldVersion = true;
-                    continue;
+                    m_oldVersion = true;
+                    return false;
                 }
 
                 std::cerr << "CONTENT MISMATCH: " << relative << "\n";
                 return false;
             }
         }
-    }
-
-    if (oldVersion) {
-        std::cout << "OLD VERSION INSTALLED\n";
-        return false;
     }
 
     return true;
