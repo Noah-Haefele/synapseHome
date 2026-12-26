@@ -141,17 +141,29 @@ QString FileCopier::installPayloadAsRoot(std::string_view deviceName)
         if (localEc) {
             return false;
         }
+
         if (fs::is_symlink(status)) {
             return true;
         }
 
         fs::perms permissions =
-            fs::perms::owner_read | fs::perms::group_read | fs::perms::others_read;
+            fs::perms::owner_read |
+            fs::perms::owner_write |
+            fs::perms::group_read |
+            fs::perms::others_read;
+
         if (fs::is_directory(status)) {
-            permissions |= fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec;
+            permissions |=
+                fs::perms::owner_exec |
+                fs::perms::group_exec |
+                fs::perms::others_exec;
         } else if ((status.permissions() & fs::perms::owner_exec) != fs::perms::none) {
-            permissions |= fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec;
+            permissions |=
+                fs::perms::owner_exec |
+                fs::perms::group_exec |
+                fs::perms::others_exec;
         }
+
         fs::permissions(path, permissions, fs::perm_options::replace, localEc);
         return !localEc;
     };
