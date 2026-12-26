@@ -36,34 +36,49 @@ fs::path InstallationVerifier::getAppimagePayloadPath()
 
 bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path& b)
 {
-    if (!fs::is_directory(a) || !fs::is_directory(b))
+    if (!fs::is_directory(a) || !fs::is_directory(b)) {
+        std::cerr << "Directory missing or invalid:\n"
+                  << "  Reference: " << a << "\n"
+                  << "  Installed: " << b << "\n";
         return false;
+    }
 
     for (const auto& entry : fs::recursive_directory_iterator(a))
     {
         auto relative = entry.path().lexically_relative(a);
         auto target = b / relative;
 
-        if (!fs::exists(target))
+        if (!fs::exists(target)) {
+            std::cerr << "MISSING: " << relative << "\n";
             return false;
+        }
 
         if (entry.is_regular_file())
         {
-            if (fs::file_size(entry.path()) != fs::file_size(target))
+            if (fs::file_size(entry.path()) != fs::file_size(target)) {
+                std::cerr << "SIZE MISMATCH: " << relative
+                          << " (reference: " << fs::file_size(entry.path())
+                          << ", installed: " << fs::file_size(target) << ")\n";
                 return false;
+            }
 
             std::ifstream fileA(entry.path(), std::ios::binary);
             std::ifstream fileB(target, std::ios::binary);
 
-            if (!fileA || !fileB)
+            if (!fileA || !fileB) {
+                std::cerr << "READ ERROR: " << relative << "\n";
                 return false;
+            }
 
             if (!std::equal(
                 std::istreambuf_iterator<char>(fileA),
                 std::istreambuf_iterator<char>(),
                 std::istreambuf_iterator<char>(fileB),
                 std::istreambuf_iterator<char>()))
+            {
+                std::cerr << "CONTENT MISMATCH: " << relative << "\n";
                 return false;
+            }
         }
     }
 
