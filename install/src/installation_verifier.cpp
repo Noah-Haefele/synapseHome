@@ -1,132 +1,154 @@
 #include "installation_verifier.hpp"
 #include "appdir.hpp"
+#include "target_user.hpp"
 
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <openssl/evp.h>
+#include <array>
 #include <filesystem>
 #include <fstream>
-#include <algorithm>
 #include <iostream>
 #include <string>
+#include <vector>
+#include <cstdlib>
+#include <string_view>
 
 namespace fs = std::filesystem;
 
-InstallationVerifier:: InstallationVerifier()
+namespace {
+
+std::string sha256File(const fs::path& p) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return {};
+
+    EVP_MD_CTX* ctx = EVP_MD_CTX_new();
+    EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr);
+
+    std::array<char, 65536> buf{};
+    while (f.read(buf.data(), buf.size()) || f.gcount() > 0) {
+        EVP_DigestUpdate(ctx, buf.data(), static_cast<size_t>(f.gcount()));
+    }
+
+    std::array<unsigned char, EVP_MAX_MD_SIZE> out{};
+    unsigned int len = 0;
+    EVP_DigestFinal_ex(ctx, out.data(), &len);
+    EVP_MD_CTX_free(ctx);
+
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string s(len * 2, '0');
+    for (unsigned i = 0; i < len; ++i) {
+        s[i * 2] = hex[(out[i] >> 4) & 0xF];
+        s[i * 2 + 1] = hex[out[i] & 0xF];
+    }
+    return s;
+}
+
+std::string readFirstToken(const fs::path& p) {
+    std::ifstream f(p);
+    std::string id;
+    f >> id;
+    return id;
+}
+
+} // namespace
+
+InstallationVerifier::InstallationVerifier()
     : m_appdir(getAppdir())
     , m_oldVersion(false)
 {
-    InstallationState state = verifyInstallation();
+    const InstallationState state = verifyInstallation();
     switch (state) {
-        case InstallationState::OK:
-            std::cout << "OK" << "\n";
-            break;
-        case InstallationState::OUTDATED:
-            std::cout << "OUTDATED" << "\n";
-            break;
-        case InstallationState::DAMAGED:
-            std::cout << "DAMAGED" << "\n";
-            break;
-        case InstallationState::MISSING:
-            std::cout << "MISSING" << "\n";
-            break;
-        default:
-            std::cout << "Unknown status in switch(state)" << "\n";
-            break;
+        case InstallationState::OK:       std::cout << "OK\n"; break;
+        case InstallationState::OUTDATED: std::cout << "OUTDATED\n"; break;
+        case InstallationState::DAMAGED:  std::cout << "DAMAGED\n"; break;
+        case InstallationState::MISSING:  std::cout << "MISSING\n"; break;
+        default:                          std::cout << "Unknown status in switch(state)\n"; break;
     }
+}
+
+fs::path InstallationVerifier::getAppimagePayloadPath()
+{
+    if (fs::exists("/opt/synapseHome/launchUi")) {
+        return m_appdir / "usr/share/synapseHomeInstaller/payload/synapseHome/guiDevice";
+    }
+    return m_appdir / "usr/share/synapseHomeInstaller/payload/synapseHome/doorDevice";
+}
+
+bool InstallationVerifier::loadManifest(const fs::path& manifestPath)
+{
+    QFile f(QString::fromStdString(manifestPath.string()));
+    if (!f.open(QIODevice::ReadOnly)) return false;
+
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) return false;
+
+    const QJsonObject root = doc.object();
+    m_manifestBuildId = root.value("build_id").toString().toStdString();
+    m_entries.clear();
+
+    for (const auto& v : root.value("entries").toArray()) {
+        const QJsonObject o = v.toObject();
+        m_entries.push_back({
+            o.value("source_rel").toString().toStdString(),
+            o.value("target").toString().toStdString(),
+            static_cast<uintmax_t>(o.value("size").toDouble()),
+            o.value("sha256").toString().toStdString()
+        });
+    }
+    return !m_entries.empty();
+}
+
+bool InstallationVerifier::checkEntries(const fs::path& home) const
+{
+    for (const auto& e : m_entries) {
+        fs::path target = e.target;
+        if (e.target.rfind("$HOME/", 0) == 0) {
+            if (home.empty()) return false;
+            target = home / e.target.substr(6);
+        }
+
+        std::error_code ec;
+        if (!fs::exists(target, ec) || fs::is_symlink(target, ec)) return false;
+        if (fs::file_size(target, ec) != e.size || ec) return false;
+        if (sha256File(target) != e.sha256) return false;
+    }
+    return true;
 }
 
 InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation()
 {
     const fs::path localMachineAppPath = "/opt/synapseHome";
-
-    if (fs::exists(localMachineAppPath)) {
-        if (compareDirectories(getAppimagePayloadPath(), localMachineAppPath)) {
-            return InstallationState::OK;
-        } else {
-            return m_oldVersion
-                ? InstallationState::OUTDATED
-                : InstallationState::DAMAGED;
-        }
-    }
-
-    return InstallationState::MISSING;
-}
-
-
-fs::path InstallationVerifier::getAppimagePayloadPath()
-{
-    if (fs::exists("/opt/synapseHome/launchUi")) {
-        const fs::path appdirPayloadPath = m_appdir / "usr/share/synapseHomeInstaller/payload/synapseHome/guiDevice";
-        return appdirPayloadPath;
-    } else {
-        const fs::path appdirPayloadPath = m_appdir / "usr/share/synapseHomeInstaller/payload/synapseHome/doorDevice";
-        return appdirPayloadPath;
-    }
-}
-
-bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path& b)
-{
-    if (!fs::is_directory(a) || !fs::is_directory(b)) {
-        std::cerr << "Directory missing or invalid:\n"
-                  << "  Reference: " << a << "\n"
-                  << "  Installed: " << b << "\n";
-        return false;
+    if (!fs::exists(localMachineAppPath)) {
+        return InstallationState::MISSING;
     }
 
     m_oldVersion = false;
 
-    // First check whether the locally installed version is outdated
-    std::ifstream refFile(a / ".synapseHome-build-id");
-    std::ifstream instFile(b / ".synapseHome-build-id");
-    std::string refId, instId;
-    std::getline(refFile, refId);
-    std::getline(instFile, instId);
+    const fs::path payload = getAppimagePayloadPath();
+    if (!loadManifest(payload / "manifest.json")) {
+        return InstallationState::DAMAGED;
+    }
 
-    if (!refId.empty() && refId != instId) {
+    const std::string appBuildId = readFirstToken(payload / ".synapseHome-build-id");
+    const std::string instBuildId = readFirstToken(localMachineAppPath / ".synapseHome-build-id");
+
+    if (!appBuildId.empty() && m_manifestBuildId != appBuildId) {
+        return InstallationState::DAMAGED;
+    }
+    if (!appBuildId.empty() && instBuildId != appBuildId) {
         m_oldVersion = true;
-        return false;
+        return InstallationState::OUTDATED;
     }
 
-    for (const auto& entry : fs::recursive_directory_iterator(a))
-    {
-        auto relative = entry.path().lexically_relative(a);
-        auto target = b / relative;
+    const auto user = synapse::installer::resolveTargetUser();
+    const fs::path home = user.valid ? user.home : fs::path{};
 
-        if (relative == ".synapseHome-build-id") {
-            continue;
-        }
-
-        if (!fs::exists(target)) {
-            std::cerr << "MISSING: " << relative << "\n";
-            return false;
-        }
-
-        if (entry.is_regular_file())
-        {
-            if (fs::file_size(entry.path()) != fs::file_size(target)) {
-                std::cerr << "SIZE MISMATCH: " << relative
-                          << " (reference: " << fs::file_size(entry.path())
-                          << ", installed: " << fs::file_size(target) << ")\n";
-                return false;
-            }
-
-            std::ifstream fileA(entry.path(), std::ios::binary);
-            std::ifstream fileB(target, std::ios::binary);
-
-            if (!fileA || !fileB) {
-                std::cerr << "READ ERROR: " << relative << "\n";
-                return false;
-            }
-
-            if (!std::equal(
-                std::istreambuf_iterator<char>(fileA),
-                std::istreambuf_iterator<char>(),
-                std::istreambuf_iterator<char>(fileB),
-                std::istreambuf_iterator<char>()))
-            {
-                std::cerr << "CONTENT MISMATCH: " << relative << "\n";
-                return false;
-            }
-        }
+    if (!checkEntries(home)) {
+        return InstallationState::DAMAGED;
     }
 
-    return true;
+    return InstallationState::OK;
 }
