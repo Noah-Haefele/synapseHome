@@ -265,17 +265,26 @@ success "doorDevice daemon runtime bundled without the C++ UI"
 
 step "Staging device payloads in the repository"
 
-rm -rf -- \
-    "${GUI_DEVICE_PAYLOAD_DIR}/assets" \
-    "${GUI_DEVICE_PAYLOAD_DIR}/config" \
-    "${GUI_DEVICE_PAYLOAD_DIR}/usr" \
-    "${DOOR_DEVICE_PAYLOAD_DIR}/config" \
-    "${DOOR_DEVICE_PAYLOAD_DIR}/usr"
+rm -rf -- "${GUI_DEVICE_PAYLOAD_DIR}" "${DOOR_DEVICE_PAYLOAD_DIR}"
 mkdir -p "${GUI_DEVICE_PAYLOAD_DIR}" "${DOOR_DEVICE_PAYLOAD_DIR}"
 cp -a "${GUI_DEVICE_STAGE_DIR}/." "${GUI_DEVICE_PAYLOAD_DIR}/"
 cp -a "${DOOR_DEVICE_STAGE_DIR}/." "${DOOR_DEVICE_PAYLOAD_DIR}/"
 
 success "Device payloads staged under packaging/payload/synapseHome"
+
+step "Generating device manifests"
+python3 "${PROJECT_ROOT}/packaging/generate_manifest.py" \
+    --stage-dir "${GUI_DEVICE_STAGE_DIR}" \
+    --device guiDevice \
+    --output "${GUI_DEVICE_STAGE_DIR}/manifest.json"
+
+python3 "${PROJECT_ROOT}/packaging/generate_manifest.py" \
+    --stage-dir "${DOOR_DEVICE_STAGE_DIR}" \
+    --device doorDevice \
+    --output "${DOOR_DEVICE_STAGE_DIR}/manifest.json"
+
+cp "${GUI_DEVICE_STAGE_DIR}/manifest.json" "${GUI_DEVICE_PAYLOAD_DIR}/manifest.json"
+cp "${DOOR_DEVICE_STAGE_DIR}/manifest.json" "${DOOR_DEVICE_PAYLOAD_DIR}/manifest.json"
 
 step "Running linuxdeploy"
 
