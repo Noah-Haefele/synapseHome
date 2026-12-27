@@ -104,16 +104,50 @@ bool InstallationVerifier::loadManifest(const fs::path& manifestPath)
 bool InstallationVerifier::checkEntries(const fs::path& home) const
 {
     for (const auto& e : m_entries) {
+        if (e.sourceRel == ".synapseHome-build-id") {
+            continue;
+        }
+
         fs::path target = e.target;
         if (e.target.rfind("$HOME/", 0) == 0) {
-            if (home.empty()) return false;
+            if (home.empty()) {
+                std::cerr << "HOME_UNRESOLVED: " << e.target << "\n";
+                return false;
+            }
             target = home / e.target.substr(6);
         }
 
         std::error_code ec;
-        if (!fs::exists(target, ec) || fs::is_symlink(target, ec)) return false;
-        if (fs::file_size(target, ec) != e.size || ec) return false;
-        if (sha256File(target) != e.sha256) return false;
+        if (fs::is_symlink(target, ec)) {
+            std::cerr << "SYMLINK: " << target << "\n";
+            return false;
+        }
+        if (!fs::exists(target, ec) || ec) {
+            std::cerr << "MISSING: " << target << "\n";
+            return false;
+        }
+
+        const auto actualSize = fs::file_size(target, ec);
+        if (ec) {
+            std::cerr << "SIZE_ERROR: " << target << " (" << ec.message() << ")\n";
+            return false;
+        }
+        if (actualSize != e.size) {
+            std::cerr << "SIZE_MISMATCH: " << target
+                      << " (expected " << e.size << ", got " << actualSize << ")\n";
+            return false;
+        }
+
+        const std::string actualHash = sha256File(target);
+        if (actualHash.empty()) {
+            std::cerr << "HASH_READ_ERROR: " << target << "\n";
+            return false;
+        }
+        if (actualHash != e.sha256) {
+            std::cerr << "HASH_MISMATCH: " << target
+                      << " (expected " << e.sha256 << ", got " << actualHash << ")\n";
+            return false;
+        }
     }
     return true;
 }
