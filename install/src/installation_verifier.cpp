@@ -5,6 +5,7 @@
 #include <fstream>
 #include <algorithm>
 #include <iostream>
+#include <string>
 
 namespace fs = std::filesystem;
 
@@ -72,10 +73,26 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
 
     m_oldVersion = false;
 
+    // First check whether the locally installed version is outdated
+    std::ifstream refFile(a / ".synapseHome-build-id");
+    std::ifstream instFile(b / ".synapseHome-build-id");
+    std::string refId, instId;
+    std::getline(refFile, refId);
+    std::getline(instFile, instId);
+
+    if (!refId.empty() && refId != instId) {
+        m_oldVersion = true;
+        return false;
+    }
+
     for (const auto& entry : fs::recursive_directory_iterator(a))
     {
         auto relative = entry.path().lexically_relative(a);
         auto target = b / relative;
+
+        if (relative == ".synapseHome-build-id") {
+            continue;
+        }
 
         if (!fs::exists(target)) {
             std::cerr << "MISSING: " << relative << "\n";
@@ -85,11 +102,6 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
         if (entry.is_regular_file())
         {
             if (fs::file_size(entry.path()) != fs::file_size(target)) {
-                if (relative == ".synapseHome-build-id") {
-                    m_oldVersion = true;
-                    return false;
-                }
-
                 std::cerr << "SIZE MISMATCH: " << relative
                           << " (reference: " << fs::file_size(entry.path())
                           << ", installed: " << fs::file_size(target) << ")\n";
@@ -110,11 +122,6 @@ bool InstallationVerifier::compareDirectories(const fs::path& a, const fs::path&
                 std::istreambuf_iterator<char>(fileB),
                 std::istreambuf_iterator<char>()))
             {
-                if (relative == ".synapseHome-build-id") {
-                    m_oldVersion = true;
-                    return false;
-                }
-
                 std::cerr << "CONTENT MISMATCH: " << relative << "\n";
                 return false;
             }
