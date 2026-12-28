@@ -31,6 +31,7 @@ private:
 
     fs::path getAppimagePayloadPath();
     bool loadManifest(const fs::path& manifestPath);
+    std::string getBuildIdFromManifest(const fs::path& manifestPath);
     bool checkEntries(const fs::path& home) const;
 
     fs::path m_appdir;

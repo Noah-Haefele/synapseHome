@@ -46,11 +46,14 @@ std::string sha256File(const fs::path& p) {
     return s;
 }
 
-std::string readFirstToken(const fs::path& p) {
+std::string readFile(const fs::path& p) {
     std::ifstream f(p);
-    std::string id;
-    f >> id;
-    return id;
+    if (!f) return {};
+
+    return {
+        std::istreambuf_iterator<char>(f),
+        std::istreambuf_iterator<char>()
+    };
 }
 
 } // namespace
@@ -86,7 +89,6 @@ bool InstallationVerifier::loadManifest(const fs::path& manifestPath)
     if (!doc.isObject()) return false;
 
     const QJsonObject root = doc.object();
-    m_manifestBuildId = root.value("build_id").toString().toStdString();
     m_entries.clear();
 
     for (const auto& v : root.value("entries").toArray()) {
@@ -99,6 +101,18 @@ bool InstallationVerifier::loadManifest(const fs::path& manifestPath)
         });
     }
     return !m_entries.empty();
+}
+
+std::string InstallationVerifier::getBuildIdFromManifest (const fs::path& manifestPath)
+{
+    QFile f(QString::fromStdString(manifestPath.string()));
+    if (!f.open(QIODevice::ReadOnly)) return "";
+
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
+    if (!doc.isObject()) return "";
+
+    const QJsonObject root = doc.object();
+    return root.value("build_id").toString().toStdString();
 }
 
 bool InstallationVerifier::checkEntries(const fs::path& home) const
@@ -165,37 +179,69 @@ InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation
     m_oldVersion = false;
 
     const fs::path payload = getAppimagePayloadPath();
-    if (!loadManifest(payload / "manifest.json")) {
+    if (!loadManifest(localMachineAppPath / "manifest.json")) {
         std::cerr << "Failed to load installation manifest: "
-              << payload / "manifest.json" << '\n';
+              << localMachineAppPath / "manifest.json" << '\n';
 
         return InstallationState::DAMAGED;
     }
 
-    const std::string appBuildId = readFirstToken(payload / ".synapseHome-build-id");
-    const std::string instBuildId = readFirstToken(localMachineAppPath / ".synapseHome-build-id");
+    // ID from the .synapseHome-build-id file in the AppImage
+    const std::string appimageBuildId = readFile(payload / ".synapseHome-build-id");
+    // ID from the manifest.json file in the AppImage
+    const std::string appimageManifestBuildId = getBuildIdFromManifest(payload / "manifest.json");
+    // ID from the .synapseHome-build-id file on the local machine (/opt/synapseHome/)
+    const std::string instBuildId = readFile(localMachineAppPath / ".synapseHome-build-id");
+    // ID from the manifest.json file on the local machine (/opt/synapseHome/)
+    const std::string instManifestBuildId = getBuildIdFromManifest(localMachineAppPath / "manifest.json");
 
-    if (!appBuildId.empty() && m_manifestBuildId != appBuildId) {
-        std::cerr << "Build ID mismatch between application and manifest.\n"
-              << "  Manifest: " << m_manifestBuildId << '\n'
-              << "  Application: " << appBuildId << '\n';
+    // The manifest.json and the .synapseHome-build-id should contain a id and
+    // should NOT be empty
+    if (appimageManifestBuildId.empty() || appimageBuildId.empty()) {
+        std::cerr << "The manifest.json or the .synapseHome-build-id file in the AppImage is empty" << '\n'
+            << "  The AppImage is damaged or not build succesfully!" << '\n';
 
         return InstallationState::DAMAGED;
     }
-    if (!appBuildId.empty() && instBuildId != appBuildId) {
-        std::cerr << "Installed version is outdated.\n"
-              << "  Installed Build ID: " << instBuildId << '\n'
-              << "  Application Build ID: " << appBuildId << '\n';
+    if (instBuildId.empty() || instManifestBuildId.empty()) {
+        std::cerr << "The manifest.json or the .synapseHome-build-id file on your local machine is empty" << '\n';
 
-        m_oldVersion = true;
-        return InstallationState::OUTDATED;
+        return InstallationState::DAMAGED;
+    }
+
+    if (appimageManifestBuildId != appimageBuildId) {
+        std::cerr << "Build ID mismatch between .synapseHome-build-id and manifest.json in the AppImage!" << '\n'
+            << "  The AppImage is damaged or not build succesfully!" << '\n'
+            << "  Manifest: " << appimageManifestBuildId << '\n'
+            << "  Application: " << appimageBuildId << '\n';
+
+        return InstallationState::DAMAGED;
+    }
+
+    if (instBuildId != instManifestBuildId) {
+        std::cerr << "Build ID mismatch between .synapseHome-buid-id and manifest.json on your local machine!" << '\n'
+            << "  Manifest: " << instManifestBuildId << '\n'
+            << "  Application: " << instBuildId << '\n';
+
+        return InstallationState::DAMAGED;
     }
 
     const auto user = synapse::installer::resolveTargetUser();
     const fs::path home = user.valid ? user.home : fs::path{};
 
+    // Check against the local manifest (/opt/synapseHome/manifest.json)
     if (!checkEntries(home)) {
         return InstallationState::DAMAGED;
+    }
+
+    if (instBuildId != appimageBuildId) {
+        std::cerr << "Installed version is outdated.\n"
+            << "  Installed Build ID: " << instBuildId << '\n'
+            << "  This installer's Build ID: " << appimageBuildId << '\n';
+
+        m_oldVersion = true;
+
+        return InstallationState::OUTDATED;
     }
 
     return InstallationState::OK;
