@@ -36,6 +36,5 @@ private:
 
     fs::path m_appdir;
     bool m_oldVersion = false;
-    std::string m_manifestBuildId;
     std::vector<ManifestEntry> m_entries;
 };

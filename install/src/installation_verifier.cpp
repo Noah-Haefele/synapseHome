@@ -8,13 +8,14 @@
 #include <QJsonObject>
 #include <openssl/evp.h>
 #include <array>
-#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
-#include <vector>
-#include <cstdlib>
-#include <string_view>
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <iterator>
+#include <cstdint>
 
 namespace fs = std::filesystem;
 
@@ -105,22 +106,58 @@ bool InstallationVerifier::loadManifest(const fs::path& manifestPath)
     QFile f(QString::fromStdString(manifestPath.string()));
     if (!f.open(QIODevice::ReadOnly)) return false;
 
-    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll());
-    if (!doc.isObject()) return false;
+    QJsonParseError error;
+    const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &error);
+
+    if (error.error != QJsonParseError::NoError || !doc.isObject())
+        return false;
 
     const QJsonObject root = doc.object();
+
+    if (!root.value("build_id").isString() ||
+        root.value("build_id").toString().isEmpty() ||
+        !root.value("entries").isArray())
+        return false;
+
+    const QJsonArray entries = root.value("entries").toArray();
+    if (entries.isEmpty()) return false;
+
     m_entries.clear();
 
-    for (const auto& v : root.value("entries").toArray()) {
+    for (const auto& v : entries) {
+        if (!v.isObject()) return false;
+
         const QJsonObject o = v.toObject();
+
+        if (!o.value("source_rel").isString() ||
+            !o.value("target").isString() ||
+            !o.value("size").isDouble() ||
+            !o.value("sha256").isString())
+            return false;
+
+        const double size = o.value("size").toDouble();
+        const std::string hash = o.value("sha256").toString().toStdString();
+
+        if (size < 0 || size != std::floor(size) ||
+            hash.size() != 64 ||
+            !std::all_of(hash.begin(), hash.end(), [](unsigned char c) {
+                return std::isxdigit(c);
+            }))
+            return false;
+
+        if (o.value("source_rel").toString().isEmpty() ||
+            o.value("target").toString().isEmpty())
+            return false;
+
         m_entries.push_back({
             o.value("source_rel").toString().toStdString(),
             o.value("target").toString().toStdString(),
-            static_cast<uintmax_t>(o.value("size").toDouble()),
-            o.value("sha256").toString().toStdString()
+            static_cast<uintmax_t>(size),
+            hash
         });
     }
-    return !m_entries.empty();
+
+    return true;
 }
 
 std::string InstallationVerifier::getBuildIdFromManifest (const fs::path& manifestPath)
