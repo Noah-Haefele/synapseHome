@@ -25,24 +25,44 @@ std::string sha256File(const fs::path& p) {
     if (!f) return {};
 
     EVP_MD_CTX* ctx = EVP_MD_CTX_new();
-    EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr);
+    if (!ctx) return {};
+
+    if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1) {
+        EVP_MD_CTX_free(ctx);
+        return {};
+    }
 
     std::array<char, 65536> buf{};
     while (f.read(buf.data(), buf.size()) || f.gcount() > 0) {
-        EVP_DigestUpdate(ctx, buf.data(), static_cast<size_t>(f.gcount()));
+        if (EVP_DigestUpdate(ctx, buf.data(), static_cast<size_t>(f.gcount())) != 1) {
+            EVP_MD_CTX_free(ctx);
+            return {};
+        }
+    }
+
+    if (f.bad()) {
+        EVP_MD_CTX_free(ctx);
+        return {};
     }
 
     std::array<unsigned char, EVP_MAX_MD_SIZE> out{};
     unsigned int len = 0;
-    EVP_DigestFinal_ex(ctx, out.data(), &len);
+
+    if (EVP_DigestFinal_ex(ctx, out.data(), &len) != 1) {
+        EVP_MD_CTX_free(ctx);
+        return {};
+    }
+
     EVP_MD_CTX_free(ctx);
 
     static constexpr char hex[] = "0123456789abcdef";
     std::string s(len * 2, '0');
+
     for (unsigned i = 0; i < len; ++i) {
         s[i * 2] = hex[(out[i] >> 4) & 0xF];
         s[i * 2 + 1] = hex[out[i] & 0xF];
     }
+
     return s;
 }
 
