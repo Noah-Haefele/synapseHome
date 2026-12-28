@@ -94,11 +94,11 @@ InstallationVerifier::InstallationVerifier()
 {
     const InstallationState state = verifyInstallation();
     switch (state) {
-        case InstallationState::OK:       std::cout << "OK\n"; break;
-        case InstallationState::OUTDATED: std::cout << "OUTDATED\n"; break;
-        case InstallationState::DAMAGED:  std::cout << "DAMAGED\n"; break;
-        case InstallationState::MISSING:  std::cout << "MISSING\n"; break;
-        default:                          std::cout << "Unknown status in switch(state)\n"; break;
+        case InstallationState::OK:       std::cout << "The installed system is: OK\n"; break;
+        case InstallationState::OUTDATED: std::cout << "The installed system is: OUTDATED\n"; break;
+        case InstallationState::DAMAGED:  std::cout << "The installed system is: DAMAGED\n"; break;
+        case InstallationState::MISSING:  std::cout << "The installed system is: MISSING\n"; break;
+        default:                          std::cerr << "Unknown status in switch(state)\n"; break;
     }
 }
 
