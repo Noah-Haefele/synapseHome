@@ -67,6 +67,15 @@ std::string sha256File(const fs::path& p) {
     return s;
 }
 
+std::string trim(std::string s)
+{
+    while (!s.empty() &&
+           std::isspace(static_cast<unsigned char>(s.back()))) {
+        s.pop_back();
+    }
+    return s;
+}
+
 std::string readFile(const fs::path& p) {
     std::ifstream f(p);
     if (!f) return {};
@@ -244,11 +253,11 @@ InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation
     }
 
     // ID from the .synapseHome-build-id file in the AppImage
-    const std::string appimageBuildId = readFile(payload / ".synapseHome-build-id");
+    const std::string appimageBuildId = trim(readFile(payload / ".synapseHome-build-id"));
     // ID from the manifest.json file in the AppImage
     const std::string appimageManifestBuildId = getBuildIdFromManifest(payload / "manifest.json");
     // ID from the .synapseHome-build-id file on the local machine (/opt/synapseHome/)
-    const std::string instBuildId = readFile(localMachineAppPath / ".synapseHome-build-id");
+    const std::string instBuildId = trim(readFile(localMachineAppPath / ".synapseHome-build-id"));
     // ID from the manifest.json file on the local machine (/opt/synapseHome/)
     const std::string instManifestBuildId = getBuildIdFromManifest(localMachineAppPath / "manifest.json");
 
