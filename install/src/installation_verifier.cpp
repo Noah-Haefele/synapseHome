@@ -156,6 +156,9 @@ InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation
 {
     const fs::path localMachineAppPath = "/opt/synapseHome";
     if (!fs::exists(localMachineAppPath)) {
+        std::cerr << "Installation directory not found: "
+              << localMachineAppPath << '\n';
+        
         return InstallationState::MISSING;
     }
 
@@ -163,6 +166,9 @@ InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation
 
     const fs::path payload = getAppimagePayloadPath();
     if (!loadManifest(payload / "manifest.json")) {
+        std::cerr << "Failed to load installation manifest: "
+              << payload / "manifest.json" << '\n';
+
         return InstallationState::DAMAGED;
     }
 
@@ -170,9 +176,17 @@ InstallationVerifier::InstallationState InstallationVerifier::verifyInstallation
     const std::string instBuildId = readFirstToken(localMachineAppPath / ".synapseHome-build-id");
 
     if (!appBuildId.empty() && m_manifestBuildId != appBuildId) {
+        std::cerr << "Build ID mismatch between application and manifest.\n"
+              << "  Manifest: " << m_manifestBuildId << '\n'
+              << "  Application: " << appBuildId << '\n';
+
         return InstallationState::DAMAGED;
     }
     if (!appBuildId.empty() && instBuildId != appBuildId) {
+        std::cerr << "Installed version is outdated.\n"
+              << "  Installed Build ID: " << instBuildId << '\n'
+              << "  Application Build ID: " << appBuildId << '\n';
+
         m_oldVersion = true;
         return InstallationState::OUTDATED;
     }
