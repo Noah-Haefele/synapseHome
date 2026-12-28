@@ -18,6 +18,8 @@ find_package(Qt6 6.5 COMPONENTS REQUIRED
     Gui
 )
 
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
 qt_standard_project_setup(REQUIRES 6.5)
 
 qt_add_executable(synapseHomeInstaller
@@ -53,6 +55,10 @@ set(SRC_FILES
     src/target_user.cpp
     src/service_manager.hpp
     src/service_manager.cpp
+    src/appdir.hpp
+    src/appdir.cpp
+    src/installation_verifier.hpp
+    src/installation_verifier.cpp
 )
 
 foreach(THEME ${THEME_FILES})
@@ -91,4 +97,5 @@ target_link_libraries(synapseHomeInstaller PRIVATE
     Qt6::Quick
     Qt6::Qml
     Qt6::Gui
+    OpenSSL::Crypto
 )

@@ -1,4 +1,5 @@
 #include "file_copier.hpp"
+#include "appdir.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -140,17 +141,29 @@ QString FileCopier::installPayloadAsRoot(std::string_view deviceName)
         if (localEc) {
             return false;
         }
+
         if (fs::is_symlink(status)) {
             return true;
         }
 
         fs::perms permissions =
-            fs::perms::owner_read | fs::perms::group_read | fs::perms::others_read;
+            fs::perms::owner_read |
+            fs::perms::owner_write |
+            fs::perms::group_read |
+            fs::perms::others_read;
+
         if (fs::is_directory(status)) {
-            permissions |= fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec;
+            permissions |=
+                fs::perms::owner_exec |
+                fs::perms::group_exec |
+                fs::perms::others_exec;
         } else if ((status.permissions() & fs::perms::owner_exec) != fs::perms::none) {
-            permissions |= fs::perms::owner_exec | fs::perms::group_exec | fs::perms::others_exec;
+            permissions |=
+                fs::perms::owner_exec |
+                fs::perms::group_exec |
+                fs::perms::others_exec;
         }
+
         fs::permissions(path, permissions, fs::perm_options::replace, localEc);
         return !localEc;
     };
@@ -275,27 +288,6 @@ QString FileCopier::installSharedPayload(std::string_view deviceName) const
             ? "Administrator authorization was canceled or the shared installation failed."
             : details;
     }
-    return {};
-}
-
-fs::path FileCopier::getAppdir()
-{
-    std::error_code ec;
-    fs::path exe = fs::canonical("/proc/self/exe", ec);
-    if (ec) {
-        return {};
-    }
-
-    for (fs::path candidate = exe.parent_path(); !candidate.empty(); candidate = candidate.parent_path()) {
-        ec.clear();
-        if (fs::is_directory(candidate / "usr/share/synapseHomeInstaller/payload", ec) && !ec) {
-            return candidate;
-        }
-        if (candidate == candidate.parent_path()) {
-            break;
-        }
-    }
-
     return {};
 }
 

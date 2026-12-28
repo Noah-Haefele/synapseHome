@@ -9,6 +9,7 @@
 #include "src/gui_installer.hpp"
 #include "src/file_copier.hpp"
 #include "src/target_user.hpp"
+#include "src/installation_verifier.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -45,6 +46,7 @@ int main(int argc, char *argv[])
     fileCopier->setupInstallerIcon();
 
     auto guiInstaller = new GuiInstaller(*fileCopier, &app);
+    auto installationVerifier = new InstallationVerifier();
 
     // qml singleton
     qmlRegisterSingletonInstance("GuiInstaller", 1, 0, "GuiInstaller", guiInstaller);
