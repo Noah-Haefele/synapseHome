@@ -291,6 +291,37 @@ QString FileCopier::installSharedPayload(std::string_view deviceName) const
     return {};
 }
 
+bool FileCopier::setupSynapseCli()
+{
+    if (m_homePath.empty()) {
+        std::cerr << "HOME is not set; skipping synapse CLI setup.\n";
+        return false;
+    }
+
+    const fs::path source = m_payloadPath / "synapseHome/synapse";
+    const fs::path destination = m_homePath / ".local/bin/synapse";
+
+    if (!copyFile(source, destination)) {
+        return false;
+    }
+
+    std::error_code ec;
+    fs::permissions(
+        destination,
+        fs::perms::owner_read | fs::perms::owner_write | fs::perms::owner_exec |
+        fs::perms::group_read | fs::perms::group_exec |
+        fs::perms::others_read | fs::perms::others_exec,
+        fs::perm_options::replace,
+        ec
+    );
+    if (ec) {
+        std::cerr << "Failed to set permissions on synapse CLI: " << ec.message() << '\n';
+        return false;
+    }
+
+    return true;
+}
+
 bool FileCopier::pathExists(const fs::path& path)
 {
     std::error_code ec;
@@ -459,6 +490,10 @@ QString FileCopier::setupDevice(std::string_view deviceName)
     const QString sharedInstallError = installSharedPayload(deviceName);
     if (!sharedInstallError.isEmpty()) {
         return sharedInstallError;
+    }
+
+    if (!setupSynapseCli()) {
+        return "The synapse CLI could not be installed.";
     }
 
     // Keep old unit files available so the service manager can disable them.

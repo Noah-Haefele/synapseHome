@@ -22,6 +22,7 @@ private:
     static bool copyFile(const std::filesystem::path& source, const std::filesystem::path& destination);
     static bool copyDirectory(const std::filesystem::path& source, const std::filesystem::path& destination);
 
+    bool setupSynapseCli();
     bool setupGuiDeviceIcons();
     bool setupGuiDeviceDesktopEntry();
     void removeGuiDeviceDesktopEntry();
