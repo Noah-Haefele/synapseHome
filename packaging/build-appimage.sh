@@ -17,7 +17,7 @@ INSTALLER_BIN="${PROJECT_ROOT}/install/build/synapseHomeInstaller"
 UIBRIDGE_BIN="${PROJECT_ROOT}/build/synapseUI"
 TOUCH_DEVICE_BIN="${PROJECT_ROOT}/target/release/touch_device"
 DOOR_DEVICE_BIN="${PROJECT_ROOT}/target/release/door_device"
-UNINSTALLER_BIN="${PROJECT_ROOT}/uninstaller/build/synapse-uninstall"
+UNINSTALLER_BIN="${PROJECT_ROOT}/uninstaller/build/synapseHomeUninstaller"
 SYNAPSE_CLI="${PROJECT_ROOT}/packaging/synapse"
 
 for f in "${INSTALLER_BIN}" "${UIBRIDGE_BIN}" "${TOUCH_DEVICE_BIN}" "${DOOR_DEVICE_BIN}" "${UNINSTALLER_BIN}" "${SYNAPSE_CLI}"; do
@@ -98,9 +98,9 @@ cp "${DOOR_DEVICE_PAYLOAD_DIR}/door-synapsed.service" "${DOOR_DEVICE_STAGE_DIR}/
 cp -a "${GUI_DEVICE_PAYLOAD_DIR}/icons" "${GUI_DEVICE_STAGE_DIR}/"
 cp "${GUI_DEVICE_PAYLOAD_DIR}/synapse-ui.desktop" "${GUI_DEVICE_STAGE_DIR}/"
 # Uninstaller
-cp "${UNINSTALLER_BIN}" "${GUI_DEVICE_STAGE_DIR}/synapse-uninstall"
-cp "${UNINSTALLER_BIN}" "${DOOR_DEVICE_STAGE_DIR}/synapse-uninstall"
-chmod +x "${GUI_DEVICE_STAGE_DIR}/synapse-uninstall" "${DOOR_DEVICE_STAGE_DIR}/synapse-uninstall"
+cp "${UNINSTALLER_BIN}" "${GUI_DEVICE_STAGE_DIR}/synapseHomeUninstaller"
+cp "${UNINSTALLER_BIN}" "${DOOR_DEVICE_STAGE_DIR}/synapseHomeUninstaller"
+chmod +x "${GUI_DEVICE_STAGE_DIR}/synapseHomeUninstaller" "${DOOR_DEVICE_STAGE_DIR}/synapseHomeUninstaller"
 
 info "Copying installerApp payload"
 cp -r "${PROJECT_ROOT}/packaging/payload/installerApp/." "${INSTALLER_APP_DIR}/"
@@ -355,9 +355,9 @@ mkdir -p "${DEVICE_PAYLOAD_ROOT}"
 cp -a "${GUI_DEVICE_PAYLOAD_DIR}" "${DEVICE_PAYLOAD_ROOT}/"
 cp -a "${DOOR_DEVICE_PAYLOAD_DIR}" "${DEVICE_PAYLOAD_ROOT}/"
 
-cp "${UNINSTALLER_BIN}" "${DEVICE_PAYLOAD_ROOT}/synapse-uninstall"
+cp "${UNINSTALLER_BIN}" "${DEVICE_PAYLOAD_ROOT}/synapseHomeUninstaller"
 cp "${SYNAPSE_CLI}" "${DEVICE_PAYLOAD_ROOT}/synapse"
-chmod +x "${DEVICE_PAYLOAD_ROOT}/synapse-uninstall" "${DEVICE_PAYLOAD_ROOT}/synapse"
+chmod +x "${DEVICE_PAYLOAD_ROOT}/synapseHomeUninstaller" "${DEVICE_PAYLOAD_ROOT}/synapse"
 
 step "Creating installer AppImage"
 

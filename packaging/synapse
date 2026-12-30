@@ -10,7 +10,7 @@ Usage:
   synapse -h | --help
 
 Commands:
-  --uninstall [opts]   Run synapse-uninstall (prefers /opt/synapseHome,
+  --uninstall [opts]   Run synapseHomeUninstaller (prefers /opt/synapseHome,
                        falls back to /var/lib/synapseHome). Options are
                        forwarded as-is (e.g. --dry-run, --purge-desktop,
                        --purge-config, --purge).
@@ -20,11 +20,11 @@ EOF
 
 run_uninstall() {
     local opt_dir="/opt/synapseHome"
-    local opt_bin="${opt_dir}/synapse-uninstall"
+    local opt_bin="${opt_dir}/synapseHomeUninstaller"
     local opt_manifest="${opt_dir}/manifest.json"
 
     local var_dir="/var/lib/synapseHome"
-    local var_bin="${var_dir}/synapse-uninstall"
+    local var_bin="${var_dir}/synapseHomeUninstaller"
     local var_manifest="${var_dir}/manifest.json"
 
     if [[ -d "${opt_dir}" && -x "${opt_bin}" && -f "${opt_manifest}" ]]; then
@@ -35,7 +35,7 @@ run_uninstall() {
         exec "${var_bin}" --manifest "${var_manifest}" "$@"
     fi
 
-    echo "Error: synapseHome uninstaller or manifest not found in ${opt_dir} or ${var_dir}." >&2
+    echo "Error: synapseHomeUninstaller or manifest not found in ${opt_dir} or ${var_dir}." >&2
     exit 1
 }
 

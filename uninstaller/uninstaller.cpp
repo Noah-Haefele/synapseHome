@@ -202,9 +202,7 @@ Options parse_args(int argc, char** argv) {
             opts.wrapper_path = argv[++i];
         } else if (a == "--help" || a == "-h") {
             std::cout
-                << "synapse-uninstall - Remove synapseHome using its installation manifest\n\n"
-                << "Usage:\n"
-                << "  synapse-uninstall [OPTIONS]\n\n"
+                << "synapseHomeUninstaller - Remove synapseHome using its installation manifest\n\n"
                 << "Default behavior (no flags):\n"
                 << "  Removes installed binaries, libraries, assets, and systemd user units\n"
                 << "  listed in manifest.json. Moves manifest.json and this uninstaller to\n"
@@ -227,12 +225,7 @@ Options parse_args(int argc, char** argv) {
                 << "                             partial uninstall (default: /var/lib/synapseHome)\n"
                 << "  --wrapper PATH             Path to the wrapper script removed on --purge\n"
                 << "                             (default: $HOME/.local/bin/synapseHome)\n"
-                << "  -h, --help                 Show this help message and exit\n\n"
-                << "Examples:\n"
-                << "  synapse-uninstall --dry-run          Preview a partial uninstall\n"
-                << "  synapse-uninstall                    Uninstall app, keep config & icons\n"
-                << "  synapse-uninstall --purge --dry-run  Preview a complete removal\n"
-                << "  synapse-uninstall --purge            Remove everything completely\n";
+                << "  -h, --help                 Show this help message and exit\n\n";
             std::exit(0);
         } else {
             throw std::runtime_error("Unknown option: " + std::string(a));
