@@ -88,18 +88,11 @@ std::string readFile(const fs::path& p) {
 
 } // namespace
 
-InstallationVerifier::InstallationVerifier()
+InstallationVerifier::InstallationVerifier(QObject *parent)
     : m_appdir(getAppdir())
     , m_oldVersion(false)
+    , QObject(parent)
 {
-    const InstallationState state = verifyInstallation();
-    switch (state) {
-        case InstallationState::OK:       std::cout << "The installed system is: OK\n"; break;
-        case InstallationState::OUTDATED: std::cout << "The installed system is: OUTDATED\n"; break;
-        case InstallationState::DAMAGED:  std::cout << "The installed system is: DAMAGED\n"; break;
-        case InstallationState::MISSING:  std::cout << "The installed system is: MISSING\n"; break;
-        default:                          std::cerr << "Unknown status in switch(state)\n"; break;
-    }
 }
 
 fs::path InstallationVerifier::getAppimagePayloadPath()
