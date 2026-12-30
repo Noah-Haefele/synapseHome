@@ -355,9 +355,9 @@ mkdir -p "${DEVICE_PAYLOAD_ROOT}"
 cp -a "${GUI_DEVICE_PAYLOAD_DIR}" "${DEVICE_PAYLOAD_ROOT}/"
 cp -a "${DOOR_DEVICE_PAYLOAD_DIR}" "${DEVICE_PAYLOAD_ROOT}/"
 
-cp "${UNINSTALLER_BIN}" "${DEVICE_PAYLOAD_ROOT}/synapseHomeUninstaller"
+# Synapse command
 cp "${SYNAPSE_CLI}" "${DEVICE_PAYLOAD_ROOT}/synapse"
-chmod +x "${DEVICE_PAYLOAD_ROOT}/synapseHomeUninstaller" "${DEVICE_PAYLOAD_ROOT}/synapse"
+chmod +x "${DEVICE_PAYLOAD_ROOT}/synapse"
 
 step "Creating installer AppImage"
 
