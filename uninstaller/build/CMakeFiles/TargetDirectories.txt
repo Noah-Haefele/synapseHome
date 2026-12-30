@@ -1,3 +1,0 @@
-/home/noah/Dev/synapseHome/uninstaller/build/CMakeFiles/synapse-uninstall.dir
-/home/noah/Dev/synapseHome/uninstaller/build/CMakeFiles/edit_cache.dir
-/home/noah/Dev/synapseHome/uninstaller/build/CMakeFiles/rebuild_cache.dir

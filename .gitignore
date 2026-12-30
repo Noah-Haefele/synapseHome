@@ -1,5 +1,6 @@
 # C++ build artifacts
 /build/
+**/build/
 compile_commands.json
 .clangd
 
@@ -25,9 +26,6 @@ AppDir/
 /packaging/payload/synapseHome/doorDevice/config/
 /packaging/payload/synapseHome/doorDevice/usr/
 /packaging/payload/synapseHome/doorDevice/.synapseHome-build-id
-
-# Installer CMake build
-install/build/
 
 # Internal generated runtime settings
 internal/
