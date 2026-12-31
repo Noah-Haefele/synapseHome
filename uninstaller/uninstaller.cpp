@@ -1,6 +1,7 @@
 #include "uninstaller.hpp"
 
 #include <cstdlib>
+#include <cerrno>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -222,12 +223,21 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
                              const fs::path& manifest_used, bool full_purge,
                              const std::vector<Entry>& remaining, Report& rep) {
     std::error_code ec;
-    const fs::path state_dir      = expand_home(opts.state_dir, user.home);
-    const fs::path state_manifest = state_dir / "manifest.json";
-    const fs::path wrapper        = expand_home(opts.wrapper_path, user.home);
+    const fs::path state_dir          = expand_home(opts.state_dir, user.home);
+    const fs::path state_manifest     = state_dir / "manifest.json";
+    const fs::path remaining_manifest = state_dir / "manifest.remaining.json";
+    const fs::path wrapper            = expand_home(opts.wrapper_path, user.home);
 
     fs::path self;
-    if (const auto p = fs::read_symlink("/proc/self/exe", ec); !ec) self = p.lexically_normal();
+    if (const auto p = fs::read_symlink("/proc/self/exe", ec); !ec) {
+        std::string s = p.string();
+        constexpr std::string_view suffix = " (deleted)";
+        if (s.size() >= suffix.size() &&
+            s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0) {
+            s.erase(s.size() - suffix.size());
+        }
+        self = fs::path(s).lexically_normal();
+    }
 
     if (opts.purge_config && !user.home.empty()) {
         remove_path(user.home / ".config/synapseHome", true, opts.dry_run, rep);
@@ -235,18 +245,23 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
     }
 
     if (full_purge) {
-        const fs::path remaining_manifest = state_dir / "manifest.remaining.json";
         remove_path(manifest_used, false, opts.dry_run, rep);
         if (manifest_used != state_manifest) remove_path(state_manifest, false, opts.dry_run, rep);
         if (manifest_used != remaining_manifest) remove_path(remaining_manifest, false, opts.dry_run, rep);
         if (!user.home.empty()) remove_path(wrapper, false, opts.dry_run, rep);
+
         if (!self.empty() && (is_under(self, "/opt/synapseHome") || is_under(self, state_dir))) {
-            if (!opts.dry_run && ::unlink(self.c_str()) != 0) {
-                rep.errors.push_back("Failed to remove self: " + self.string());
+            if (!opts.dry_run) {
+                if (::unlink(self.c_str()) != 0 && errno != ENOENT) {
+                    rep.errors.push_back("Failed to remove self: " + self.string());
+                } else {
+                    rep.removed.push_back(self);
+                }
             } else {
                 rep.removed.push_back(self);
             }
         }
+
         if (!opts.dry_run) {
             remove_path("/opt/synapseHome", true, false, rep);
             if (fs::is_directory(state_dir, ec) && fs::is_empty(state_dir, ec)) fs::remove(state_dir, ec);
@@ -261,7 +276,6 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
     };
     stage(manifest_used, state_manifest, false);
 
-    const fs::path remaining_manifest = state_dir / "manifest.remaining.json";
     if (!opts.dry_run) write_remaining_manifest(remaining_manifest, remaining, rep);
     else rep.moved.push_back(remaining_manifest);
 
