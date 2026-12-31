@@ -326,6 +326,8 @@ Report uninstall(const Options& opts) {
         return rep;
     }
 
+    const fs::path installed_uninstaller = "/opt/synapseHome/synapseHomeUninstaller";
+
     std::vector<Entry> remaining;
     for (const auto& e : entries) {
         fs::path target;
@@ -341,6 +343,12 @@ Report uninstall(const Options& opts) {
             remaining.push_back(e);
             continue;
         }
+
+        if (!opts.purge && target == installed_uninstaller) {
+            remaining.push_back(e);
+            continue;
+        }
+
         const std::size_t errors_before = rep.errors.size();
         remove_path(target, false, opts.dry_run, rep);
         if (!opts.dry_run) {
