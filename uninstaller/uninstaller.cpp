@@ -184,9 +184,43 @@ void print_help() {
         << "  su -c 'synapse --uninstall --target-user noah --purge'\n";
 }
 
+std::string escape_json(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        if (c == '\\' || c == '"') out.push_back('\\');
+        out.push_back(c);
+    }
+    return out;
+}
+
+void write_remaining_manifest(const fs::path& out_path, const std::vector<Entry>& remaining, Report& rep) {
+    std::error_code ec;
+    fs::create_directories(out_path.parent_path(), ec);
+    if (ec) {
+        rep.errors.push_back("Failed to create dir " + out_path.parent_path().string() + ": " + ec.message());
+        return;
+    }
+
+    std::ofstream out(out_path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        rep.errors.push_back("Failed to write manifest: " + out_path.string());
+        return;
+    }
+
+    out << "{\n  \"entries\": [\n";
+    for (std::size_t i = 0; i < remaining.size(); ++i) {
+        out << "    {\"target\": \"" << escape_json(remaining[i].target) << "\"}";
+        out << (i + 1 < remaining.size() ? ",\n" : "\n");
+    }
+    out << "  ]\n}\n";
+    rep.moved.push_back(out_path);
+}
+
 /// Purges user/state/wrapper files or moves manifest and binary into state_dir for later.
 void finalize_state_and_self(const Options& opts, const TargetUser& user,
-                             const fs::path& manifest_used, bool full_purge, Report& rep) {
+                             const fs::path& manifest_used, bool full_purge,
+                             const std::vector<Entry>& remaining, Report& rep) {
     std::error_code ec;
     const fs::path state_dir      = expand_home(opts.state_dir, user.home);
     const fs::path state_manifest = state_dir / "manifest.json";
@@ -224,6 +258,11 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
         opts.dry_run ? rep.moved.push_back(to) : move_file(from, to, is_exe, rep);
     };
     stage(manifest_used, state_manifest, false);
+
+    const fs::path remaining_manifest = state_dir / "manifest.remaining.json";
+    if (!opts.dry_run) write_remaining_manifest(remaining_manifest, remaining, rep);
+    else rep.moved.push_back(remaining_manifest);
+
     if (!self.empty() && is_under(self, "/opt/synapseHome")) stage(self, state_dir / self.filename(), true);
     if (!opts.dry_run) remove_empty_parents("/opt/synapseHome", "/opt");
 }
@@ -263,26 +302,31 @@ Report uninstall(const Options& opts) {
     const fs::path state_manifest = expand_home(opts.state_dir, user.home) / "manifest.json";
     if (!fs::exists(manifest, ec) && fs::exists(state_manifest, ec)) manifest = state_manifest;
 
+    std::vector<Entry> remaining;
     for (const auto& e : load_targets(manifest)) {
         fs::path target;
         try {
             target = expand_home(e.target, user.home);
         } catch (const std::exception& ex) {
             rep.errors.push_back(ex.what());
+            remaining.push_back(e);
             continue;
         }
         if (should_keep(target, opts)) {
             rep.skipped.push_back(target);
+            remaining.push_back(e);
             continue;
         }
+        const std::size_t errors_before = rep.errors.size();
         remove_path(target, false, opts.dry_run, rep);
         if (!opts.dry_run) {
+            if (rep.errors.size() > errors_before) remaining.push_back(e);
             const fs::path stop = (!user.home.empty() && is_under(target, user.home)) ? user.home : fs::path("/opt");
             remove_empty_parents(target.parent_path(), stop);
         }
     }
 
-    finalize_state_and_self(opts, user, manifest, opts.purge_desktop && opts.purge_config, rep);
+    finalize_state_and_self(opts, user, manifest, opts.purge_desktop && opts.purge_config, remaining, rep);
     return rep;
 }
 
