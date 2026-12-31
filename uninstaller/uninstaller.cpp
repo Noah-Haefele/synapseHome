@@ -1,7 +1,7 @@
 #include "uninstaller.hpp"
 
-#include <cstdlib>
 #include <cerrno>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -43,7 +43,6 @@ TargetUser resolve_target_user(std::string_view explicit_user) {
         throw std::runtime_error("Unknown target user: " + name);
     }
 
-    // Elevated helpers replace HOME with /root, so recover the invoking UID first.
     for (const char* env : {"PKEXEC_UID", "SUDO_UID"}) {
         if (auto uid = parse_uid_env(env)) {
             if (const passwd* pw = ::getpwuid(*uid)) return TargetUser::from_passwd(pw);
@@ -97,17 +96,18 @@ bool is_under(const fs::path& p, const fs::path& dir) {
     return ps == ds || ps.rfind(ds + "/", 0) == 0;
 }
 
-/// Preserves desktop/icon or config/state entries unless the matching purge flag is set.
-bool should_keep(const fs::path& target, const Options& opts) {
+/// Preserves icons, config, and local state unless --purge is set; desktop files are always removed.
+bool should_keep(const fs::path& target, bool purge) {
+    if (purge) return false;
     const std::string s   = target.generic_string();
     const std::string ext = target.extension().string();
-    const bool desktop_or_icon =
-        ext == ".desktop" || ext == ".png" || ext == ".svg" || s.find("/icons/") != std::string::npos;
-    const bool config_or_state =
-        s.find("/.config/synapseHome") != std::string::npos ||
-        s.find("/.local/state/synapseHome") != std::string::npos ||
-        s.find("/opt/synapseHome/config/") != std::string::npos;
-    return (!opts.purge_desktop && desktop_or_icon) || (!opts.purge_config && config_or_state);
+    if (ext == ".desktop") return false;
+    return ext == ".png" || ext == ".svg" ||
+           s.find("/.local/share/applications/") != std::string::npos ||
+           s.find("/icons/") != std::string::npos ||
+           s.find("/.config/synapseHome") != std::string::npos ||
+           s.find("/.local/state/synapseHome") != std::string::npos ||
+           s.find("/opt/synapseHome/config/") != std::string::npos;
 }
 
 /// Prunes empty ancestor directories up to, but not including, stop_at.
@@ -171,17 +171,14 @@ void print_help() {
         << "Usage: synapseHomeUninstaller [options]\n\n"
         << "Options:\n"
         << "  --dry-run                    Preview changes without modifying disk\n"
-        << "  --purge-desktop              Also remove .desktop entries and icons\n"
-        << "  --purge-config               Also remove config and state directories\n"
-        << "  --purge                      Full uninstall (--purge-desktop + --purge-config)\n"
+        << "  --purge                      Also remove icons, config, state, wrapper, and retained state\n"
         << "  --target-user, --user USER   Target account for $HOME expansion (su root fallback)\n"
         << "  --manifest PATH              Manifest path (default: /opt/synapseHome/manifest.json)\n"
         << "  --state-dir DIR              Retained state dir (default: /var/lib/synapseHome)\n"
         << "  --wrapper PATH               CLI wrapper removed on --purge (default: $HOME/.local/bin/synapse)\n"
         << "  -h, --help                   Show this help message and exit\n\n"
-        << "Examples for removing everything in different variations depending on the linux-configuration:\n"
+        << "Examples:\n"
         << "  sudo synapse --uninstall --purge\n"
-        << "  su -c 'SUDO_USER=noah synapse --uninstall --purge'\n"
         << "  su -c 'synapse --uninstall --target-user noah --purge'\n";
 }
 
@@ -220,7 +217,7 @@ void write_remaining_manifest(const fs::path& out_path, const std::vector<Entry>
 
 /// Purges user/state/wrapper files or moves manifest and binary into state_dir for later.
 void finalize_state_and_self(const Options& opts, const TargetUser& user,
-                             const fs::path& manifest_used, bool full_purge,
+                             const fs::path& manifest_used,
                              const std::vector<Entry>& remaining, Report& rep) {
     std::error_code ec;
     const fs::path state_dir          = expand_home(opts.state_dir, user.home);
@@ -239,12 +236,12 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
         self = fs::path(s).lexically_normal();
     }
 
-    if (opts.purge_config && !user.home.empty()) {
+    if (opts.purge && !user.home.empty()) {
         remove_path(user.home / ".config/synapseHome", true, opts.dry_run, rep);
         remove_path(user.home / ".local/state/synapseHome", true, opts.dry_run, rep);
     }
 
-    if (full_purge) {
+    if (opts.purge) {
         remove_path(manifest_used, false, opts.dry_run, rep);
         if (manifest_used != state_manifest) remove_path(state_manifest, false, opts.dry_run, rep);
         if (manifest_used != remaining_manifest) remove_path(remaining_manifest, false, opts.dry_run, rep);
@@ -294,9 +291,7 @@ Options parse_args(int argc, char** argv) {
 
     for (int i = 1; i < argc; ++i) {
         const std::string_view a = argv[i];
-        if      (a == "--purge")                        opts.purge_desktop = opts.purge_config = true;
-        else if (a == "--purge-desktop")                opts.purge_desktop = true;
-        else if (a == "--purge-config")                 opts.purge_config = true;
+        if      (a == "--purge")                        opts.purge = true;
         else if (a == "--dry-run")                      opts.dry_run = true;
         else if (a == "--target-user" || a == "--user") opts.target_user = take(i, a);
         else if (a == "--manifest")                     opts.manifest_path = take(i, a);
@@ -314,20 +309,25 @@ Report uninstall(const Options& opts) {
     rep.target_home = user.home;
 
     std::error_code ec;
-    fs::path manifest = expand_home(opts.manifest_path, user.home);
-    const fs::path state_manifest = expand_home(opts.state_dir, user.home) / "manifest.json";
-    if (!fs::exists(manifest, ec) && fs::exists(state_manifest, ec)) manifest = state_manifest;
+    const fs::path state_dir          = expand_home(opts.state_dir, user.home);
+    const fs::path state_manifest     = state_dir / "manifest.json";
+    const fs::path remaining_manifest = state_dir / "manifest.remaining.json";
+    fs::path manifest                 = expand_home(opts.manifest_path, user.home);
 
-    std::error_code self_ec;
-    fs::path self;
-    if (const auto p = fs::read_symlink("/proc/self/exe", self_ec); !self_ec) {
-        self = p.lexically_normal();
+    if (!fs::exists(manifest, ec)) {
+        if (fs::exists(remaining_manifest, ec)) manifest = remaining_manifest;
+        else if (fs::exists(state_manifest, ec)) manifest = state_manifest;
     }
-    const bool keep_self_for_stage =
-        !(opts.purge_desktop && opts.purge_config) && !self.empty() && is_under(self, "/opt/synapseHome");
+
+    const auto entries = load_targets(manifest);
+    if (!opts.purge && manifest == remaining_manifest && entries.empty()) {
+        std::cout << "Everything from the installation has already been removed. "
+                     "Try to purge the installation with --purge.\n";
+        return rep;
+    }
 
     std::vector<Entry> remaining;
-    for (const auto& e : load_targets(manifest)) {
+    for (const auto& e : entries) {
         fs::path target;
         try {
             target = expand_home(e.target, user.home);
@@ -336,18 +336,12 @@ Report uninstall(const Options& opts) {
             remaining.push_back(e);
             continue;
         }
-        if (should_keep(target, opts)) {
+        if (should_keep(target, opts.purge)) {
             rep.skipped.push_back(target);
             remaining.push_back(e);
             continue;
         }
         const std::size_t errors_before = rep.errors.size();
-
-        if (keep_self_for_stage && target == self) {
-            remaining.push_back(e);
-            continue;
-        }
-
         remove_path(target, false, opts.dry_run, rep);
         if (!opts.dry_run) {
             if (rep.errors.size() > errors_before) remaining.push_back(e);
@@ -356,7 +350,7 @@ Report uninstall(const Options& opts) {
         }
     }
 
-    finalize_state_and_self(opts, user, manifest, opts.purge_desktop && opts.purge_config, remaining, rep);
+    finalize_state_and_self(opts, user, manifest, remaining, rep);
     return rep;
 }
 

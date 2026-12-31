@@ -7,8 +7,7 @@
 namespace synapse {
 
 struct Options {
-    bool purge_desktop = false;
-    bool purge_config  = false;
+    bool purge         = false;
     bool dry_run       = false;
     std::string target_user;
     std::filesystem::path manifest_path = "/opt/synapseHome/manifest.json";
