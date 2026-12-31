@@ -68,6 +68,8 @@ ApplicationWindow {
             Layout.fillHeight: true
             Layout.fillWidth: true
 
+            installationState: GuiInstaller.installationState
+
             visible: root.currentStep === 1
         }
 
@@ -88,6 +90,8 @@ ApplicationWindow {
         Finish {
             Layout.fillHeight: true
             Layout.fillWidth: true
+
+            //installationState: GuiInstaller.installationState
 
             visible: root.currentStep === 4
         }

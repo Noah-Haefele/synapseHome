@@ -5,12 +5,17 @@
 #include <string>
 #include <vector>
 
+#include <QObject>
+#include <QtQml/qqmlregistration.h>
+
 namespace fs = std::filesystem;
 
-class InstallationVerifier
+class InstallationVerifier : public QObject
 {
+    Q_OBJECT
+
 public:
-    InstallationVerifier();
+    InstallationVerifier(QObject *parent = nullptr);
 
     enum class InstallationState {
         OK,
@@ -18,6 +23,7 @@ public:
         DAMAGED,
         MISSING
     };
+    Q_ENUM(InstallationState);
 
     InstallationState verifyInstallation();
 

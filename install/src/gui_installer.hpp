@@ -1,9 +1,11 @@
 #pragma once
 
-#include <QObject>
-#include <QtQml/qqmlregistration.h>
 #include "file_copier.hpp"
 #include "service_manager.hpp"
+#include "installation_verifier.hpp"
+
+#include <QObject>
+#include <QtQml/qqmlregistration.h>
 
 class GuiInstaller : public QObject
 {
@@ -13,6 +15,12 @@ class GuiInstaller : public QObject
         int currentInstallationPage
         READ currentInstallationPage
         NOTIFY currentInstallationPageChanged
+    )
+
+    Q_PROPERTY(
+        InstallationVerifier::InstallationState installationState
+        READ installationState
+        NOTIFY installationStateChanged
     )
 
     Q_PROPERTY(
@@ -35,7 +43,7 @@ public:
         BackendGui,
     };
 
-    explicit GuiInstaller(FileCopier& fileCopier, QObject *parent = nullptr);
+    explicit GuiInstaller(FileCopier& fileCopier, InstallationVerifier& installationVerifier, QObject *parent = nullptr);
 
     Q_ENUM(DeviceType);
     Q_ENUM(Service);
@@ -48,10 +56,12 @@ public:
 
     int currentInstallationPage() const;
     bool isGuiDevice() const;
+    InstallationVerifier::InstallationState installationState();
 
 private:
     FileCopier& m_fileCopier;
     SystemdServiceManager m_systemdServiceManager;
+    InstallationVerifier& m_installationVerifier;
 
     void quitGuiInstaller();
 
@@ -61,5 +71,6 @@ private:
 
 signals:
     void currentInstallationPageChanged();
+    void installationStateChanged();
     void deviceTypeChanged();
 };

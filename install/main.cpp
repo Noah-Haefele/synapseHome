@@ -45,8 +45,17 @@ int main(int argc, char *argv[])
     fileCopier->printAppdir();
     fileCopier->setupInstallerIcon();
 
-    auto guiInstaller = new GuiInstaller(*fileCopier, &app);
     auto installationVerifier = new InstallationVerifier();
+
+    auto guiInstaller = new GuiInstaller(*fileCopier, *installationVerifier, &app);
+
+    qmlRegisterUncreatableMetaObject(
+        InstallationVerifier::staticMetaObject,
+        "sHInstaller",
+        1, 0,
+        "InstallationVerifier",
+        "Enum namespace"
+    );
 
     // qml singleton
     qmlRegisterSingletonInstance("GuiInstaller", 1, 0, "GuiInstaller", guiInstaller);

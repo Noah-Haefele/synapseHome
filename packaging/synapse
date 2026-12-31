@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+synapse - General CLI for interacting with and managing synapseHome.
+
+Usage:
+  synapse --uninstall [uninstaller options...]
+  synapse -h | --help
+
+Commands:
+  --uninstall [opts]   Run synapseHomeUninstaller (prefers /opt/synapseHome,
+                       falls back to /var/lib/synapseHome). Options are
+                       forwarded as-is (e.g. --help).
+  -h, --help           Show this help message.
+EOF
+}
+
+run_uninstall() {
+    local opt_dir="/opt/synapseHome"
+    local opt_bin="${opt_dir}/synapseHomeUninstaller"
+    local opt_manifest="${opt_dir}/manifest.json"
+
+    local var_dir="/var/lib/synapseHome"
+    local var_bin="${var_dir}/synapseHomeUninstaller"
+    local var_manifest_remaining="${var_dir}/manifest.remaining.json"
+    local var_manifest="${var_dir}/manifest.json"
+
+    if [[ -d "${opt_dir}" && -x "${opt_bin}" && -f "${opt_manifest}" ]]; then
+        exec "${opt_bin}" --manifest "${opt_manifest}" "$@"
+    fi
+
+    if [[ -d "${var_dir}" && -x "${var_bin}" ]]; then
+        if [[ -f "${var_manifest_remaining}" ]]; then
+            exec "${var_bin}" --manifest "${var_manifest_remaining}" "$@"
+        elif [[ -f "${var_manifest}" ]]; then
+            exec "${var_bin}" --manifest "${var_manifest}" "$@"
+        fi
+    fi
+
+    echo "Error: synapseHomeUninstaller or manifests not found in ${opt_dir} or ${var_dir}." >&2
+    exit 1
+}
+
+case "${1:-}" in
+    -h|--help|"")
+        usage
+        [[ -n "${1:-}" ]] && exit 0 || exit 2
+        ;;
+    --uninstall)
+        shift
+        run_uninstall "$@"
+        ;;
+    *)
+        echo "Unknown command: $1" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

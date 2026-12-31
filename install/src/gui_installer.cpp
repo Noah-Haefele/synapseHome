@@ -1,10 +1,14 @@
 #include "gui_installer.hpp"
+#include "installation_verifier.hpp"
+
 #include "file_copier.hpp"
 #include <iostream>
 #include <QCoreApplication>
 
-GuiInstaller::GuiInstaller(FileCopier& fileCopier, QObject *parent)
-    : m_fileCopier(fileCopier), QObject(parent)
+GuiInstaller::GuiInstaller(FileCopier& fileCopier, InstallationVerifier& installationVerifier, QObject *parent)
+    : m_fileCopier(fileCopier)
+    , m_installationVerifier(installationVerifier)
+    , QObject(parent)
 {
 }
 
@@ -65,6 +69,11 @@ QString GuiInstaller::service(GuiInstaller::Service service)
     }
 
     return {};
+}
+
+InstallationVerifier::InstallationState GuiInstaller::installationState()
+{
+    return m_installationVerifier.verifyInstallation();
 }
 
 void GuiInstaller::finishGuiInstaller()

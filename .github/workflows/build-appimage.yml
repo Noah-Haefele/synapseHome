@@ -123,6 +123,15 @@ jobs:
           path: ~/.cache/ccache
           key: ${{ steps.cache-ccache.outputs.cache-primary-key }}
 
+      - name: Build synapseHomeUninstaller
+        run: |
+          cmake -S uninstaller -B uninstaller/build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_STATIC_RUNTIME=ON
+          cmake --build uninstaller/build -j
+          file uninstaller/build/synapse-uninstall
+          ldd uninstaller/build/synapse-uninstall || true
+
       - name: Package AppImage
         run: bash packaging/build-appimage.sh
 
