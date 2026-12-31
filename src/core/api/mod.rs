@@ -10,3 +10,4 @@ pub mod pref_short_names_service;
 pub mod proto;
 pub mod ringtone_settings_service;
 pub mod system_settings_service;
+pub mod display_wake_up_service;

@@ -22,6 +22,9 @@ using synapsed::api::pref::PrefCallIds;
 using synapsed::api::pref::PrefShortNames;
 using synapsed::api::pref::PrefModels;
 
+// --- Display Api ---
+using synapsed::api::display::DisplayWakeUp;
+
 // --- Data Message ---
 using ProtoDeviceData = synapsed::api::helper::DeviceData;
 using ProtoSinkSourceData = synapsed::api::helper::SinkSourceData;
@@ -79,7 +82,9 @@ Client::Client(std::shared_ptr<grpc::ChannelInterface> channel,
       pref_icon_paths_stub_(PrefIconPaths::NewStub(channel)),
       pref_call_ids_stub_(PrefCallIds::NewStub(channel)),
       pref_short_names_stub_(PrefShortNames::NewStub(channel)),
-      pref_models_stub_(PrefModels::NewStub(channel)) {
+      pref_models_stub_(PrefModels::NewStub(channel)),
+      display_wake_up_stub_(DisplayWakeUp::NewStub(channel))
+{
 }
 
 // --- System Settings ---
@@ -418,4 +423,17 @@ std::optional<std::string> Client::get_pref3_short_name() {
         return reply.name();
     }
     return std::nullopt;
+}
+
+/// Display Wake-Up call
+void Client::displayClicked()
+{
+    google::protobuf::Empty request;
+    google::protobuf::Empty reply;
+    grpc::ClientContext context;
+
+    grpc::Status status = display_wake_up_stub_->Clicked(&context, request, &reply);
+    if (!status.ok()) {
+        std::cerr << "displayClicked gRPC error: " << status.error_message() << std::endl;
+    }
 }

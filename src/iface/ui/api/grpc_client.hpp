@@ -8,6 +8,7 @@
 
 #include "settings_api.grpc.pb.h"
 #include "pref_api.grpc.pb.h"
+#include "display_api.grpc.pb.h"
 
 // --- Settings Api ---
 using synapsed::api::settings::System;
@@ -20,6 +21,9 @@ using synapsed::api::pref::PrefIconPaths;
 using synapsed::api::pref::PrefCallIds;
 using synapsed::api::pref::PrefShortNames;
 using synapsed::api::pref::PrefModels;
+
+// --- Display Api ---
+using synapsed::api::display::DisplayWakeUp;
 
 // --- Data Message ---
 using ProtoDeviceData = synapsed::api::helper::DeviceData;
@@ -74,6 +78,9 @@ public:
     std::optional<std::string> get_pref2_short_name();
     std::optional<std::string> get_pref3_short_name();
 
+    // --- Display Touched ---
+    void displayClicked();
+
 private:
     std::unique_ptr<System::Stub> system_stub_;
     std::unique_ptr<Display::Stub> display_stub_;
@@ -83,4 +90,5 @@ private:
     std::unique_ptr<PrefCallIds::Stub> pref_call_ids_stub_;
     std::unique_ptr<PrefShortNames::Stub> pref_short_names_stub_;
     std::unique_ptr<PrefModels::Stub> pref_models_stub_;
+    std::unique_ptr<DisplayWakeUp::Stub> display_wake_up_stub_;
 };

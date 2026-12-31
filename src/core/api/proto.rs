@@ -12,6 +12,9 @@ pub mod synapsed {
         pub mod call {
             tonic::include_proto!("synapsed.api.call");
         }
+        pub mod display {
+            tonic::include_proto!("synapsed.api.display");
+        }
     }
     pub mod pref {}
 }

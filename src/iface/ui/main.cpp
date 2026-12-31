@@ -11,6 +11,7 @@
 #include "src/settings_bridge.hpp"
 #include "src/call_bridge.hpp"
 #include "src/grpc_connection_monitor.hpp"
+#include "src/touch_notifier.hpp"
 
 int main(int argc, char *argv[])
 {
@@ -33,6 +34,8 @@ int main(int argc, char *argv[])
     auto grpcConnectionMonitor = new GrpcConnectionMonitor(channel, &app);
 
     // create instance and bound to app
+    auto touchNotifier = new TouchNotifier(grpcClient, &app, 2000); // max. 1 call every 2 seconds when constantly triggered
+    touchNotifier->start();
     auto settingsBridge = new SettingsBridge(grpcClient, &app);
     auto controlGridBridge = new ControlGridBridge(grpcClient, &app);
     auto callBridge = new CallBridge(grpcCallClient, &app);
@@ -99,5 +102,7 @@ int main(int argc, char *argv[])
 
     grpcConnectionMonitor->start();
 
-    return app.exec();
+    const int rc = app.exec();
+    touchNotifier->stop();
+    return rc;
 }

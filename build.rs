@@ -5,6 +5,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "proto/pref_api.proto",
             "proto/helper.proto",
             "proto/call_api.proto",
+            "proto/display_api.proto"
         ],
         &["proto/"],
     )?;

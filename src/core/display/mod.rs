@@ -1,2 +1,2 @@
 #[cfg(feature = "touch_device")]
-pub mod brightness;
+pub mod display_manager;

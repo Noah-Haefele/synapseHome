@@ -1,8 +1,8 @@
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tonic::{Request, Response, Status};
 
 use crate::core::api::proto;
-use crate::core::display::brightness::DisplayManager;
+use crate::core::display::display_manager::DisplayManager;
 
 use proto::synapsed::api::settings::display_server::Display;
 
@@ -15,11 +15,11 @@ use proto::synapsed::api::settings::GetBrightnessReply;
 use proto::synapsed::api::settings::GetDisplayTimeReply;
 
 pub struct DisplaySettingsService {
-    display_manager: Mutex<DisplayManager>,
+    display_manager: Arc<Mutex<DisplayManager>>,
 }
 
 impl DisplaySettingsService {
-    pub fn new(display_manager: Mutex<DisplayManager>) -> Self {
+    pub fn new(display_manager: Arc<Mutex<DisplayManager>>) -> Self {
         Self { display_manager }
     }
 }

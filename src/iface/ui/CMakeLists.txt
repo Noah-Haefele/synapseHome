@@ -31,6 +31,7 @@ set(PROTOFILES
     "${PROJECT_ROOT}/proto/pref_api.proto"
     "${PROJECT_ROOT}/proto/helper.proto"
     "${PROJECT_ROOT}/proto/call_api.proto"
+    "${PROJECT_ROOT}/proto/display_api.proto"
 )
 
 set(PROTO_SRC_FILES)
@@ -153,6 +154,8 @@ set(SRC_FILES
     src/call_bridge.cpp
     src/grpc_connection_monitor.hpp
     src/grpc_connection_monitor.cpp
+    src/touch_notifier.hpp
+    src/touch_notifier.cpp
     api/grpc_client.hpp
     api/grpc_client.cpp
     api/grpc_call_client.hpp

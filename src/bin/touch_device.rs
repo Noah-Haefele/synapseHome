@@ -20,6 +20,7 @@ use proto::synapsed::api::{
         audio_server::AudioServer, display_server::DisplayServer, ringtone_server::RingtoneServer,
         system_server::SystemServer,
     },
+    display::display_wake_up_server::DisplayWakeUpServer,
 };
 
 // --- gRPC servers ---
@@ -28,7 +29,7 @@ use synapsed::core::api::{
     call_helpers_service::CallHelpersService, call_signals_service::CallSignalsService,
     display_settings_service::DisplaySettingsService, pref_call_ids_service::PrefCallIdsService,
     pref_icon_paths_service::PrefIconPathsService, pref_model_service::PrefModelService,
-    pref_short_names_service::PrefShortNamesService,
+    pref_short_names_service::PrefShortNamesService, display_wake_up_service::DisplayWakeUpService,
     ringtone_settings_service::RingtoneSettingsService,
     system_settings_service::SystemSettingsService,
 };
@@ -43,7 +44,7 @@ use synapsed::core::{
         },
         commands_handler::CommandsHandler,
     },
-    display::brightness::DisplayManager,
+    display::display_manager::DisplayManager,
     state::{devices::DeviceManager, ringtone::RingtoneManager},
 };
 
@@ -79,7 +80,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let ringtone_manager = Arc::new(Mutex::new(RingtoneManager::new()?));
 
     let display_controller = DspCtrl::new();
-    let display_manager = Mutex::new(DisplayManager::new(display_controller)?);
+    let display_manager = Arc::new(Mutex::new(DisplayManager::new(display_controller)?));
 
     let location_id = {
         let device_manager = device_manager
@@ -99,6 +100,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         call_setup,
         Arc::clone(&net_iface),
     );
+    let display_wake_up_service = DisplayWakeUpService::new(Arc::clone(&display_manager));
     let display_settings_service = DisplaySettingsService::new(display_manager);
     let audio_settings_service = AudioSettingsService::new(audio_devices_handler);
     let ringtone_service = RingtoneSettingsService::new(Arc::clone(&ringtone_manager));
@@ -147,6 +149,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let call_signals_server = CallSignalsServer::new(call_signals_service);
     let call_actions_server = CallActionsServer::new(call_actions_service);
     let call_helpers_server = CallHelpersServer::new(call_helpers_service);
+    let display_wake_up_server = DisplayWakeUpServer::new(display_wake_up_service);
 
     // --- Start gRPC server ---
     let addr: SocketAddr = "0.0.0.0:50051".parse()?;
@@ -163,6 +166,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .add_service(call_signals_server)
         .add_service(call_actions_server)
         .add_service(call_helpers_server)
+        .add_service(display_wake_up_server)
         .serve(addr)
         .await?;
 
