@@ -235,8 +235,10 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
     }
 
     if (full_purge) {
+        const fs::path remaining_manifest = state_dir / "manifest.remaining.json";
         remove_path(manifest_used, false, opts.dry_run, rep);
         if (manifest_used != state_manifest) remove_path(state_manifest, false, opts.dry_run, rep);
+        if (manifest_used != remaining_manifest) remove_path(remaining_manifest, false, opts.dry_run, rep);
         if (!user.home.empty()) remove_path(wrapper, false, opts.dry_run, rep);
         if (!self.empty() && (is_under(self, "/opt/synapseHome") || is_under(self, state_dir))) {
             if (!opts.dry_run && ::unlink(self.c_str()) != 0) {
@@ -246,7 +248,7 @@ void finalize_state_and_self(const Options& opts, const TargetUser& user,
             }
         }
         if (!opts.dry_run) {
-            remove_empty_parents("/opt/synapseHome", "/opt");
+            remove_path("/opt/synapseHome", true, false, rep);
             if (fs::is_directory(state_dir, ec) && fs::is_empty(state_dir, ec)) fs::remove(state_dir, ec);
             remove_empty_parents(state_dir.parent_path(), "/var");
         }
@@ -302,6 +304,14 @@ Report uninstall(const Options& opts) {
     const fs::path state_manifest = expand_home(opts.state_dir, user.home) / "manifest.json";
     if (!fs::exists(manifest, ec) && fs::exists(state_manifest, ec)) manifest = state_manifest;
 
+    std::error_code self_ec;
+    fs::path self;
+    if (const auto p = fs::read_symlink("/proc/self/exe", self_ec); !self_ec) {
+        self = p.lexically_normal();
+    }
+    const bool keep_self_for_stage =
+        !(opts.purge_desktop && opts.purge_config) && !self.empty() && is_under(self, "/opt/synapseHome");
+
     std::vector<Entry> remaining;
     for (const auto& e : load_targets(manifest)) {
         fs::path target;
@@ -318,6 +328,12 @@ Report uninstall(const Options& opts) {
             continue;
         }
         const std::size_t errors_before = rep.errors.size();
+
+        if (keep_self_for_stage && target == self) {
+            remaining.push_back(e);
+            continue;
+        }
+
         remove_path(target, false, opts.dry_run, rep);
         if (!opts.dry_run) {
             if (rep.errors.size() > errors_before) remaining.push_back(e);
