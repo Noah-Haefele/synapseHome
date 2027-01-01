@@ -7,9 +7,26 @@ source "${PROJECT_ROOT}/scripts/logging.sh"
 
 APPDIR="${PROJECT_ROOT}/AppDir"
 TOOLS_DIR="${PROJECT_ROOT}/.ci-tools"
-LINUXDEPLOY="${TOOLS_DIR}/linuxdeploy-x86_64.AppImage"
-LINUXDEPLOY_QT="${TOOLS_DIR}/linuxdeploy-plugin-qt-x86_64.AppImage"
-OUTPUT_NAME="SynapseHomeInstaller-x86_64.AppImage"
+ARCH="$(uname -m)"
+
+case "${ARCH}" in
+    x86_64)
+        LINUXDEPLOY_ARCH="x86_64"
+        APPIMAGE_ARCH="x86_64"
+        ;;
+    aarch64)
+        LINUXDEPLOY_ARCH="aarch64"
+        APPIMAGE_ARCH="aarch64"
+        ;;
+    *)
+        error "Unsupported architecture: ${ARCH}"
+        exit 1
+        ;;
+esac
+
+LINUXDEPLOY="${TOOLS_DIR}/linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage"
+LINUXDEPLOY_QT="${TOOLS_DIR}/linuxdeploy-plugin-qt-${LINUXDEPLOY_ARCH}.AppImage"
+OUTPUT_NAME="SynapseHomeInstaller-${APPIMAGE_ARCH}.AppImage"
 
 step "Checking build outputs"
 
@@ -32,22 +49,22 @@ success "All build outputs present"
 step "Ensuring linuxdeploy tools are available"
 mkdir -p "${TOOLS_DIR}"
 
-LINUXDEPLOY_URL="https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
-LINUXDEPLOY_QT_URL="https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage"
+LINUXDEPLOY_URL="https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${ARCH}.AppImage"
+LINUXDEPLOY_QT_URL="https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-${ARCH}.AppImage"
 
-if [[ ! -f "${LINUXDEPLOY}" ]]; then
-    info "Downloading linuxdeploy..."
-    wget -q --show-progress -O "${LINUXDEPLOY}" "${LINUXDEPLOY_URL}"
+if [[ ! -s "${LINUXDEPLOY}" ]]; then
+    curl -fL --retry 3 -o "${LINUXDEPLOY}" "${LINUXDEPLOY_URL}"
     chmod +x "${LINUXDEPLOY}"
 fi
 
-if [[ ! -f "${LINUXDEPLOY_QT}" ]]; then
-    info "Downloading linuxdeploy-plugin-qt..."
-    wget -q --show-progress -O "${LINUXDEPLOY_QT}" "${LINUXDEPLOY_QT_URL}"
+if [[ ! -s "${LINUXDEPLOY_QT}" ]]; then
+    curl -fL --retry 3 -o "${LINUXDEPLOY_QT}" "${LINUXDEPLOY_QT_URL}"
     chmod +x "${LINUXDEPLOY_QT}"
 fi
 
-success "linuxdeploy tools ready"
+file "${LINUXDEPLOY}" "${LINUXDEPLOY_QT}"
+
+success "linuxdeploy tools ready for ${ARCH}"
 
 step "Assembling AppDir payload"
 
