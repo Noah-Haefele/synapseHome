@@ -8,11 +8,24 @@ on:
 env:
   QT_VERSION: '6.8.2'
 
-# Ubuntu 22.04 provides the glibc baseline; its repositories only provide Qt 6.2.
 jobs:
   build:
-    name: Build SynapseHomeInstaller AppImage
-    runs-on: ubuntu-22.04
+    name: Build SynapseHomeInstaller AppImage (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            qt_host: linux_arm64
+            qt_arch: linux_gcc_arm64
+
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout repository
@@ -22,11 +35,11 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
-          host: 'linux'
-          target: 'desktop'
-          arch: 'linux_gcc_64'
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
           cache: true
-          cache-key-prefix: 'qt-${{ env.QT_VERSION }}-linux'
+          cache-key-prefix: qt-${{ env.QT_VERSION }}-${{ matrix.arch }}
 
       - name: Install system dependencies
         run: bash scripts/ci/install-deps.sh
@@ -41,18 +54,18 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'build.rs', 'src/**/*.rs') }}
-          restore-keys: |
-            rust-${{ runner.os }}-
+          key: rust-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml', 'Cargo.lock', 'build.rs', 'src/**/*.rs') }}-${{ hashFiles('rust-toolchain.toml', '.cargo/config.toml') }}
+          restore-keys: | 
+            rust-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore C++ compiler cache
         id: cache-ccache
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-${{ runner.os }}-${{ github.sha }}
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
           restore-keys: |
-            ccache-${{ runner.os }}-
+            ccache-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Configure C++ compiler cache
         run: ccache --max-size=1G
@@ -62,27 +75,27 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build
-          key: cmake-ui-${{ runner.os }}-${{ hashFiles('src/iface/ui/CMakeLists.txt', 'proto/**/*.proto') }}
+          key: cmake-ui-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/iface/ui/CMakeLists.txt', 'proto/**/*.proto') }}
           restore-keys: |
-            cmake-ui-${{ runner.os }}-
+            cmake-ui-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore CMake build — synapseHomeInstaller
         id: cache-cmake-installer
         uses: actions/cache/restore@v4
         with:
           path: install/build
-          key: cmake-installer-${{ runner.os }}-${{ hashFiles('install/CMakeLists.txt', 'install/main.cpp', 'install/src/**', 'install/qml/**', 'assets/themes/**') }}
+          key: cmake-installer-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('install/CMakeLists.txt', 'install/main.cpp', 'install/src/**', 'install/qml/**', 'assets/themes/**') }}
           restore-keys: |
-            cmake-installer-${{ runner.os }}-
+            cmake-installer-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore AppImage packaging tools
         id: cache-appimage-tools
         uses: actions/cache/restore@v4
         with:
           path: .ci-tools
-          key: appimage-tools-${{ runner.os }}-linuxdeploy-continuous-v1
+          key: appimage-tools-${{ runner.os }}-${{ runner.arch }}-linuxdeploy-continuous-v1
           restore-keys: |
-            appimage-tools-${{ runner.os }}-
+            appimage-tools-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Build touch_device (Rust daemon)
         run: bash scripts/build/synapsed.sh touch_device
@@ -129,8 +142,8 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_STATIC_RUNTIME=ON
           cmake --build uninstaller/build -j
-          file uninstaller/build/synapse-uninstall
-          ldd uninstaller/build/synapse-uninstall || true
+          file uninstaller/build/synapseHomeUninstaller
+          ldd uninstaller/build/synapseHomeUninstaller || true
 
       - name: Package AppImage
         run: bash packaging/build-appimage.sh
@@ -143,23 +156,39 @@ jobs:
           key: ${{ steps.cache-appimage-tools.outputs.cache-primary-key }}
 
       - name: Verify AppImage
+        shell: bash
         run: |
-          APPIMAGE="$(ls SynapseHomeInstaller-*.AppImage)"
-          echo "AppImage: ${APPIMAGE} ($(du -sh "${APPIMAGE}" | cut -f1))"
-          file "${APPIMAGE}"
-          # AppImage type 2 magic follows the ELF header.
-          python3 -c "
-          import sys
-          data = open('${APPIMAGE}', 'rb').read(12)
-          assert data[:4] == b'\x7fELF', 'Not an ELF file'
-          assert data[8:11] == b'AI\x02',  'Missing AppImage magic (AI\x02 at offset 8)'
-          print('AppImage magic: OK')
-          "
+          set -Eeuo pipefail
+
+          APPIMAGE="$(find . -maxdepth 1 -name 'SynapseHomeInstaller-*.AppImage' -print -quit)"
+          test -n "$APPIMAGE" && test -s "$APPIMAGE"
+
+          echo "AppImage: $APPIMAGE ($(du -sh "$APPIMAGE" | cut -f1))"
+          file "$APPIMAGE"
+
+          python3 - "$APPIMAGE" "${{ matrix.arch }}" <<'PY'
+          import sys, struct
+
+          path, arch = sys.argv[1:]
+          with open(path, "rb") as f:
+              data = f.read(20)
+
+          assert data[:4] == b"\x7fELF", "Not an ELF file"
+          assert data[8:11] == b"AI\x02", "Missing AppImage Type 2 magic"
+
+          machine = struct.unpack_from("<H", data, 18)[0]
+          expected = {"x86_64": 62, "aarch64": 183}
+
+          assert arch in expected, f"Unsupported architecture: {arch}"
+          assert machine == expected[arch], f"Architecture mismatch: {machine}"
+
+          print(f"AppImage verification successful: {arch}")
+          PY
 
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SynapseHomeInstaller-AppImage
+          name: SynapseHomeInstaller-AppImage-${{ matrix.arch }}
           path: SynapseHomeInstaller-*.AppImage
           if-no-files-found: error
           retention-days: 30
