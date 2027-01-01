@@ -10,7 +10,21 @@ env:
 
 jobs:
   keep-cache-alive:
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: X64
+            runner: ubuntu-22.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+
+          - arch: ARM64
+            runner: ubuntu-22.04-arm
+            qt_host: linux_arm64
+            qt_arch: linux_gcc_arm64
+
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout repository
@@ -20,11 +34,11 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
-          host: 'linux'
-          target: 'desktop'
-          arch: 'linux_gcc_64'
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
           cache: true
-          cache-key-prefix: 'qt-${{ env.QT_VERSION }}-linux'
+          cache-key-prefix: qt-${{ env.QT_VERSION }}-${{ matrix.arch }}
 
       - name: Restore Rust build cache
         uses: actions/cache/restore@v4
@@ -33,38 +47,38 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: rust-${{ runner.os }}-warmup
+          key: rust-${{ runner.os }}-${{ runner.arch }}-warmup
           restore-keys: |
-            rust-${{ runner.os }}-
+            rust-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore C++ compiler cache
         uses: actions/cache/restore@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-${{ runner.os }}-warmup
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-warmup
           restore-keys: |
-            ccache-${{ runner.os }}-
+            ccache-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore CMake UI cache
         uses: actions/cache/restore@v4
         with:
           path: build
-          key: cmake-ui-${{ runner.os }}-warmup
+          key: cmake-ui-${{ runner.os }}-${{ runner.arch }}-warmup
           restore-keys: |
-            cmake-ui-${{ runner.os }}-
+            cmake-ui-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore CMake Installer cache
         uses: actions/cache/restore@v4
         with:
           path: install/build
-          key: cmake-installer-${{ runner.os }}-warmup
+          key: cmake-installer-${{ runner.os }}-${{ runner.arch }}-warmup
           restore-keys: |
-            cmake-installer-${{ runner.os }}-
+            cmake-installer-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Restore AppImage packaging tools
         uses: actions/cache/restore@v4
         with:
           path: .ci-tools
-          key: appimage-tools-${{ runner.os }}-warmup
+          key: appimage-tools-${{ runner.os }}-${{ runner.arch }}-warmup
           restore-keys: |
-            appimage-tools-${{ runner.os }}-
+            appimage-tools-${{ runner.os }}-${{ runner.arch }}-
