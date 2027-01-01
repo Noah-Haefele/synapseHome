@@ -14,7 +14,7 @@ impl DspCtrl {
 
     pub fn set_display(&self, display_state: bool, display_brightness: u32) {
         if Path::new(Self::PATH_POWER).is_file() {
-            let power = if display_state { "1" } else { "0" };
+            let power = if display_state { "0" } else { "1" };
 
             if let Err(e) = fs::write(Self::PATH_POWER, power) {
                 eprintln!("Failed to set display power: {}", e);
