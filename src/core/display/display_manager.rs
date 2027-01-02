@@ -32,6 +32,7 @@ struct SharedDisplayState {
     brightness: u32,
     display_time: u32,
     sleeping: bool,
+    frontend_online: bool,
 }
 
 /// Internal functions except for new for impl setup
@@ -57,6 +58,7 @@ impl DisplayManager {
             brightness: cache.brightness,
             display_time: cache.display_time,
             sleeping: false,
+            frontend_online: false,
         }));
         let (reset_tx, reset_rx) = mpsc::channel::<()>();
 
@@ -74,12 +76,12 @@ impl DisplayManager {
         let timer_state = Arc::clone(&state);
         thread::spawn(move || {
             loop {
-                let (timeout_secs, sleeping) = {
+                let (timeout_secs, sleeping, frontend_online) = {
                     let s = timer_state.lock().unwrap();
-                    (s.display_time, s.sleeping)
+                    (s.display_time, s.sleeping, s.frontend_online)
                 };
 
-                if timeout_secs == 0 {
+                if !frontend_online || timeout_secs == 0 {
                     if reset_rx.recv().is_err() {
                         break;
                     }
@@ -92,8 +94,10 @@ impl DisplayManager {
                     Err(mpsc::RecvTimeoutError::Timeout) => {
                         if !sleeping {
                             let mut s = timer_state.lock().unwrap();
-                            s.sleeping = true;
-                            timer_ctrl.lock().unwrap().set_display(false, 0);
+                            if s.frontend_online && !s.sleeping {
+                                s.sleeping = true;
+                                timer_ctrl.lock().unwrap().set_display(false, 0);
+                            }
                         }
                     }
                 }
@@ -175,6 +179,22 @@ impl DisplayManager {
             self.display_controller.lock().unwrap().set_display(true, val);
         }
 
+        let _ = self.reset_tx.send(());
+    }
+
+    pub fn set_frontend_online(&self, online: bool) {
+        let mut state = self.state.lock().unwrap();
+        state.frontend_online = online;
+
+        if !online && state.sleeping {
+            state.sleeping = false;
+            self.display_controller
+                .lock()
+                .unwrap()
+                .set_display(true, state.brightness);
+        }
+
+        drop(state);
         let _ = self.reset_tx.send(());
     }
 }

@@ -101,14 +101,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         Arc::clone(&net_iface),
     );
     let display_wake_up_service = DisplayWakeUpService::new(Arc::clone(&display_manager));
-    let display_settings_service = DisplaySettingsService::new(display_manager);
+    let display_settings_service = DisplaySettingsService::new(Arc::clone(&display_manager));
     let audio_settings_service = AudioSettingsService::new(audio_devices_handler);
     let ringtone_service = RingtoneSettingsService::new(Arc::clone(&ringtone_manager));
     let pref_call_ids_service = PrefCallIdsService::new(Arc::clone(&device_manager));
     let pref_model_service = PrefModelService::new(Arc::clone(&device_manager));
     let pref_icon_paths_service = PrefIconPathsService::new(Arc::clone(&device_manager));
     let pref_short_names_service = PrefShortNamesService::new(Arc::clone(&device_manager));
-    let call_signals_service = CallSignalsService::new();
+    //let call_signals_service = CallSignalsService::new(Arc::clone(&display_manager));
+    let call_signals_service = CallSignalsService::new(display_manager);
     // Important:
     // CallHandler must be initialized after CallSignalsService because it depends on it,
     // and before CallActionsService / CallHelpersService because they depend on CallHandler.

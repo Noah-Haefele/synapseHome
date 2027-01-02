@@ -1,8 +1,11 @@
+use std::sync::{Arc, Mutex};
+
 use tokio::sync::{broadcast, mpsc};
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status};
 
 use crate::core::api::proto;
+use crate::core::display::display_manager::DisplayManager;
 
 use proto::synapsed::api::call::call_signals_server::CallSignals;
 
@@ -15,13 +18,17 @@ use proto::synapsed::api::call::Event;
 #[derive(Clone)]
 pub struct CallSignalsService {
     event_tx: broadcast::Sender<Event>,
+    display_manager: Arc<Mutex<DisplayManager>>,
 }
 
 impl CallSignalsService {
-    pub fn new() -> Self {
+    pub fn new(display_manager: Arc<Mutex<DisplayManager>>) -> Self {
         let (event_tx, _) = broadcast::channel(50);
 
-        Self { event_tx }
+        Self {
+            event_tx,
+            display_manager,
+        }
     }
 
     /// Trigger to notify frontend when value in CallIcon struct changes (e.g. icon path)
@@ -49,14 +56,35 @@ impl CallSignals for CallSignalsService {
         let mut event_rx = self.event_tx.subscribe();
 
         let (tx, rx) = mpsc::channel(50);
+        self.display_manager
+            .lock()
+            .map_err(|_| Status::internal("Lock failed"))?
+            .set_frontend_online(true);
+
+        let display_manager = Arc::clone(&self.display_manager);
 
         tokio::spawn(async move {
-            while let Ok(event) = event_rx.recv().await {
-                if event.event_type == topic {
-                    if tx.send(Ok(event)).await.is_err() {
-                        // Disconect
-                        break;
+            loop {
+                tokio::select! {
+                    _ = tx.closed() => break,
+                    event = event_rx.recv() => {
+                        match event {
+                            Ok(event) if event.event_type == topic => {
+                                if tx.send(Ok(event)).await.is_err() {
+                                    break;
+                                }
+                            }
+                            Ok(_) => {}
+                            Err(_) => break,
+                        }
                     }
+                }
+            }
+
+            match display_manager.lock() {
+                Ok(display_manager) => display_manager.set_frontend_online(false),
+                Err(_) => {
+                    eprintln!("Failed to update display frontend status: lock failed");
                 }
             }
         });
