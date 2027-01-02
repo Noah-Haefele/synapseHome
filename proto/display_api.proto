@@ -3,6 +3,10 @@ package synapsed.api.display;
 
 import "google/protobuf/empty.proto";
 
+message ClickedReply {
+    bool display_was_asleep = 1;
+}
+
 service DisplayWakeUp {
-    rpc Clicked(google.protobuf.Empty) returns (google.protobuf.Empty);
+    rpc Clicked(google.protobuf.Empty) returns (ClickedReply);
 }

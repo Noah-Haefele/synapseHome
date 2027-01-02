@@ -79,7 +79,7 @@ public:
     std::optional<std::string> get_pref3_short_name();
 
     // --- Display Touched ---
-    void displayClicked();
+    bool displayClicked();
 
 private:
     std::unique_ptr<System::Stub> system_stub_;

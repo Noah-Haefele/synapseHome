@@ -426,14 +426,17 @@ std::optional<std::string> Client::get_pref3_short_name() {
 }
 
 /// Display Wake-Up call
-void Client::displayClicked()
+bool Client::displayClicked()
 {
     google::protobuf::Empty request;
-    google::protobuf::Empty reply;
+    synapsed::api::display::ClickedReply reply;
     grpc::ClientContext context;
 
     grpc::Status status = display_wake_up_stub_->Clicked(&context, request, &reply);
     if (!status.ok()) {
         std::cerr << "displayClicked gRPC error: " << status.error_message() << std::endl;
+        return false;
     }
+
+    return reply.display_was_asleep();
 }

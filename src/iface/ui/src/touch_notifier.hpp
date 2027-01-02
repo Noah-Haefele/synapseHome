@@ -24,7 +24,7 @@ protected:
 private:
     std::shared_ptr<Client> m_client;
 
-    void notifyBackendAsync();
+    bool notifyBackend();
 
     QGuiApplication *m_app = nullptr;
     qint64 m_throttleMs;

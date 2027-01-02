@@ -167,7 +167,7 @@ impl DisplayManager {
         Ok(())
     }
 
-    pub fn wake_up(&self) {
+    pub fn wake_up(&self) -> bool {
         let restore_brightness = {
             let mut s = self.state.lock().unwrap();
             let was_sleeping = s.sleeping;
@@ -180,6 +180,7 @@ impl DisplayManager {
         }
 
         let _ = self.reset_tx.send(());
+        restore_brightness.is_some()
     }
 
     pub fn set_frontend_online(&self, online: bool) {

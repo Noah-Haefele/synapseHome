@@ -39,9 +39,13 @@ bool TouchNotifier::eventFilter(QObject *watched, QEvent *event)
         case QEvent::Wheel:
         case QEvent::KeyPress: {
             const qint64 now = QDateTime::currentMSecsSinceEpoch();
-            if (now - m_lastSentMs >= m_throttleMs) {
+            const bool click = event->type() == QEvent::TouchBegin
+                || event->type() == QEvent::MouseButtonPress;
+            if (click || now - m_lastSentMs >= m_throttleMs) {
                 m_lastSentMs = now;
-                notifyBackendAsync();
+                if (notifyBackend()) {
+                    return true;
+                }
             }
             break;
         }
@@ -53,7 +57,7 @@ bool TouchNotifier::eventFilter(QObject *watched, QEvent *event)
     return QObject::eventFilter(watched, event);
 }
 
-void TouchNotifier::notifyBackendAsync()
+bool TouchNotifier::notifyBackend()
 {
-    m_client->displayClicked();
+    return m_client->displayClicked();
 }
